@@ -350,7 +350,7 @@ function cerrarSesion(forzado, msg) {
   let n = 0; try { n = JSON.parse(localStorage.getItem('5digos_cola') || '[]').length; } catch (e) {}
   if (!forzado && n && !confirm('Hay ' + n + ' cambio(s) sin enviar a la planilla. Si salís ahora se pierden. ¿Salir igual?')) return;
   if (!forzado && !confirm('¿Cerrar sesión en este dispositivo?')) return;
-  borrarGuardado(['5digos_token', '5digos_rol', '5digos_fc_db_v13', '5digos_cola']);
+  borrarGuardado(['5digos_token', '5digos_rol', '5digos_fc_db_v13', '5digos_cola', '5digos_yo']);
   try { if (msg) sessionStorage.setItem('5digos_msg', msg); } catch (e) {}
   location.reload();
 }
@@ -410,7 +410,7 @@ function mostrarBannerInstalar(forzar) {
             <h1 class="text-base font-extrabold tracking-wider uppercase leading-none">5DIGOS FÚTBOL CLUB</h1>
             <span class="text-[10px] bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded font-black tracking-wide">+30 ZONA B</span>
           </div>
-          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v17</span>
+          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v18</span>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -446,6 +446,7 @@ function mostrarBannerInstalar(forzar) {
 
     <!-- RESUMEN DE CAJA -->
     <div id="cumple-banner" class="hidden"></div>
+    <div id="mi-banner" class="no-print"></div>
     <section id="kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
         <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Cuotas Cobradas</span>
@@ -495,7 +496,12 @@ function mostrarBannerInstalar(forzar) {
     <section id="tab-jugadores" class="space-y-4">
       <div class="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center gap-2 no-print">
         <span class="text-xs font-bold text-slate-600">📆 Mes en pantalla:</span><div id="mes-chips" class="flex flex-wrap gap-1.5"></div>
-        <button onclick="abrirCumples()" class="ml-auto px-3 py-2 rounded-xl text-xs font-bold border border-amber-300 bg-amber-50 text-amber-800">🎂 Cumpleaños</button>
+        <div class="ml-auto flex flex-wrap gap-1.5">
+          <button onclick="abrirMiEstado()" class="px-3 py-2 rounded-xl text-xs font-bold border border-sky-300 bg-sky-50 text-sky-800">🔎 Mi estado</button>
+          <button onclick="abrirRecordatorios()" class="solo-admin px-3 py-2 rounded-xl text-xs font-bold border border-emerald-300 bg-emerald-50 text-emerald-800">💬 Recordatorios</button>
+          <button onclick="abrirHistorial()" class="solo-admin px-3 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-slate-50 text-slate-700">📜 Historial</button>
+          <button onclick="abrirCumples()" class="px-3 py-2 rounded-xl text-xs font-bold border border-amber-300 bg-amber-50 text-amber-800">🎂 Cumpleaños</button>
+        </div>
         <span class="text-[11px] text-slate-500 w-full">El pago parcial y el motivo / aclaración que ves y cargás corresponden a este mes (• = mes en curso).</span>
       </div>
       
@@ -796,7 +802,7 @@ function mostrarBannerInstalar(forzar) {
         <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
           <div><h4 class="font-bold text-slate-800 text-sm">📅 Reporte mensual de cuotas</h4><p id="rm-sub" class="text-xs text-slate-500 mt-0.5"></p></div>
           <div class="flex gap-2 no-print"><select id="rm-mes" onchange="renderReporteMensual()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold"></select>
-            <button onclick="generarImagenReporte()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3 py-2 rounded-xl">🖼️ Generar imagen</button><button onclick="copiarReporteMensual()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-xl">📲 Texto</button></div>
+            <button onclick="abrirRecordatorios()" class="solo-admin bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-3 py-2 rounded-xl">💬 Recordar</button><button onclick="generarImagenReporte()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3 py-2 rounded-xl">🖼️ Generar imagen</button><button onclick="copiarReporteMensual()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-xl">📲 Texto</button></div>
         </div>
         <div id="rm-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3"></div>
         <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead id="rm-head" class="bg-slate-50 text-slate-600 font-semibold text-xs"></thead><tbody id="rm-body" class="divide-y divide-slate-100"></tbody></table></div>
@@ -1162,10 +1168,12 @@ function mostrarBannerInstalar(forzar) {
     function setParcialMes(id, m, valor) {
       const j = state.jugadores.find(x => x.id === id); if (!j) return;
       j.parciales = j.parciales || [0, 0, 0, 0, 0];
+      const antes = Number(j.parciales[m] || 0);
       j.parciales[m] = Number(String(valor).replace(/[.\s]/g, '')) || 0;
       if (m === mesActual()) j.pagoParcial = j.parciales[m];
       guardarLocal(); renderTodo();
       api({ action: 'actualizarParcialMes', id, mes: m, monto: j.parciales[m] });
+      if (j.parciales[m] > antes && !j[KEYS[m]]) ofrecerRecibo(id, m, j.parciales[m] - antes, 'Pago parcial · ' + NOMBRES[m]);
     }
 
     function estadoCelda(j, m) {
@@ -1409,7 +1417,7 @@ function mostrarBannerInstalar(forzar) {
 
     let rolActual = 'admin';
     function setRol(r) { rolActual = r || 'admin'; try { localStorage.getItem('5digos_token') ? localStorage.setItem('5digos_rol', rolActual) : sessionStorage.setItem('5digos_rol', rolActual); } catch (e) {} document.body.classList.toggle('solo-lectura', rolActual === 'lectura');
-      const hs = document.getElementById('hdr-sub'); if (hs) hs.textContent = (rolActual === 'lectura' ? 'Modo jugador' : 'Administrador') + ' · Torneo Fútbol 7 • Complejo Club 12 · v17'; }
+      const hs = document.getElementById('hdr-sub'); if (hs) hs.textContent = (rolActual === 'lectura' ? 'Modo jugador' : 'Administrador') + ' · Torneo Fútbol 7 • Complejo Club 12 · v18'; }
 
     // ===== Cambios sin conexión: se guardan en el teléfono y se envían apenas hay señal =====
     const COLA_KEY = '5digos_cola';
@@ -1690,6 +1698,7 @@ function mostrarBannerInstalar(forzar) {
                    class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 focus:bg-white focus:ring-1 focus:ring-slate-800">
           </td>
           <td class="py-3 px-3 text-center no-print flex items-center justify-center gap-1.5">
+            <button onclick="reciboManual('${j.id}')" class="solo-admin text-amber-800 text-xs bg-amber-50 hover:bg-amber-100 px-2.5 py-1.5 rounded-lg font-semibold border border-amber-200 transition" title="Generar recibo de pago">🧾</button>
             <button onclick="verFichaJugador(${j.originalIdx})" class="text-slate-700 hover:text-slate-950 text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg font-semibold flex items-center gap-1 border border-slate-200 transition" title="Ver y editar ficha">
               ✏️ Ficha
             </button>
@@ -2101,6 +2110,7 @@ function mostrarBannerInstalar(forzar) {
       if (API_URL) {
         api({ action: "toggleCuota", id: j.id, col, valor });
       }
+      if (j && valor) { const mm = col - 2, previo = Number((j.parciales || [])[mm] || 0); ofrecerRecibo(j.id, mm, precioMes(mm) - previo, mm === 0 ? 'Inscripción' : 'Cuota de ' + NOMBRES[mm]); }
     }
 
     function agregarJugadorCompleto(e) {
@@ -2354,10 +2364,195 @@ async function exportarExcel() {
       XLSX.writeFile(wb, '5DIGOS-respaldo-' + new Date().toISOString().slice(0, 10) + '.xlsx'); toast('💾 Excel descargado');
     }
 </script>
+<style id="mejoras-css">@media print{#panel-modal,#rec-snack{display:none!important}}</style>
+<script>
+// ===== Mejoras: recordatorios por WhatsApp, "Mi estado", recibos e historial =====
+(function () {
+  const $ = n => Number(n || 0).toLocaleString('es-AR');
+  const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) {} return ''; };
+  const alfa = (a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' });
+  const tk = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').sort().join(' ');
+  const logoImg = () => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = document.querySelector('header img').src; });
+
+  // ---- Hoja inferior reutilizable
+  window.abrirPanel = function (titulo, html) {
+    cerrarPanel();
+    const d = document.createElement('div'); d.id = 'panel-modal'; d.className = 'fixed inset-0 z-[70] bg-black/60 flex items-end sm:items-center justify-center no-print';
+    d.innerHTML = `<div class="bg-white w-full sm:max-w-lg max-h-[90vh] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-2xl" role="dialog" aria-modal="true"><div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200"><h3 class="font-extrabold text-slate-900">${titulo}</h3><button class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 font-bold" aria-label="Cerrar" onclick="cerrarPanel()">✕</button></div><div id="panel-body" class="overflow-y-auto p-4 space-y-3">${html}</div></div>`;
+    d.addEventListener('click', e => { if (e.target === d) cerrarPanel(); });
+    document.body.appendChild(d);
+  };
+  window.cerrarPanel = () => document.getElementById('panel-modal')?.remove();
+
+  // ---- Estado de cada mes de un jugador (lo usan "Mi estado" y el recibo)
+  function filasEstado(j) {
+    const deb = debesHasta(j, 4), mm = m => String(MES_NUM[m]).padStart(2, '0');
+    return [0, 1, 2, 3, 4].map(m => {
+      const e = estadoCelda(j, m), pr = precioMes(m), pag = pagadoMes(j, m);
+      const t = {
+        ok: ['✅', 'Pagado', 'text-emerald-700', '#059669'], exento: ['🤝', 'Sin deuda', 'text-slate-500', '#64748b'],
+        parcial: ['🟡', `Parcial $${$(pag)} · faltan $${$(deb[m])}`, 'text-amber-700', '#b45309'],
+        no: ['🔴', `Debe $${$(deb[m])}`, 'text-rose-700', '#be123c'],
+        pend: ['⏳', `En plazo hasta el ${VENCE_DIA}/${mm(m)} · $${$(deb[m] || pr)}`, 'text-sky-700', '#0369a1'],
+        futuro: ['·', 'Próximo mes', 'text-slate-400', '#94a3b8']
+      }[e];
+      return { m, e, ic: t[0], txt: t[1], cls: t[2], col: t[3] };
+    });
+  }
+
+  // ===== 1) Recordatorios por WhatsApp =====
+  function celWA(j) {            // número listo para wa.me (549 + código de área + número), o '' si no se puede armar
+    let d = String(j.celular || '').replace(/\D/g, '');
+    if (!d) return '';
+    if (d.startsWith('549')) return d.length === 13 ? d : '';
+    if (d.startsWith('54')) d = d.slice(2);
+    d = d.replace(/^0+/, '');
+    if (d.length === 12) { const m = d.match(/^(\d{2,4})15(\d{6,8})$/); if (m && (m[1] + m[2]).length === 10) d = m[1] + m[2]; }
+    return d.length === 10 ? '549' + d : '';
+  }
+  window.recPrevio = false;
+  window.mensajeDeuda = function (j, previo) {
+    const d = debesHasta(j, previo ? Math.max(corte(), mesActual()) : corte()), tot = d.reduce((a, x) => a + x, 0);
+    const lineas = d.map((v, m) => v > 0 ? '• ' + NOMBRES[m] + ': $' + $(v) : '').filter(Boolean), pago = LS('5digos_datos_pago').trim();
+    return { tot, texto: `Hola ${primerNombre(j.nombre)}! 👋 Te escribo de 5DIGOS F.C. Tenés pendiente:\n${lineas.join('\n')}\n\n*Total: $${$(tot)}*\nLa cuota se paga del 1 al ${VENCE_DIA} de cada mes.${pago ? '\n\n' + pago : ''}\n\n¡Gracias! ⚽` };
+  };
+  window.waLink = (j, previo) => 'https://wa.me/' + celWA(j) + '?text=' + encodeURIComponent(mensajeDeuda(j, previo).texto);
+  const avisados = () => { try { return JSON.parse(LS('5digos_avisados') || '{}'); } catch (e) { return {}; } };
+  window.marcarAvisado = id => { const a = avisados(); a[id] = new Date().toISOString().slice(0, 10); LS('5digos_avisados', JSON.stringify(a)); setTimeout(() => { if (document.getElementById('rec-lista')) renderRec(); }, 400); };
+  window.copiarAviso = async id => {
+    const j = state.jugadores.find(x => x.id === id); if (!j) return;
+    try { await navigator.clipboard.writeText(mensajeDeuda(j, recPrevio).texto); toast('📋 Mensaje copiado: pegalo en WhatsApp'); } catch (e) { toast('No se pudo copiar', true); }
+  };
+  window.renderRec = function () {
+    const box = document.getElementById('rec-lista'); if (!box) return;
+    const av = avisados(), hoy = new Date().toISOString().slice(0, 10);
+    const lista = state.jugadores.map(j => ({ j, m: mensajeDeuda(j, recPrevio) })).filter(x => x.m.tot > 0).sort((a, b) => b.m.tot - a.m.tot || alfa(a.j, b.j));
+    if (!lista.length) { box.innerHTML = '<p class="text-center text-emerald-700 font-bold py-6">🎉 Nadie debe nada.</p>'; return; }
+    box.innerHTML = `<p class="text-xs text-slate-500">${lista.length} jugador(es) con deuda · total $${$(lista.reduce((a, x) => a + x.m.tot, 0))}</p>` + lista.map(({ j, m }) => {
+      const n = celWA(j), f = av[j.id], marca = f ? (f === hoy ? ' · ✓ avisado hoy' : ' · ✓ avisado ' + f.slice(8) + '/' + f.slice(5, 7)) : '';
+      const btn = n ? `<a href="${waLink(j, recPrevio)}" target="_blank" rel="noopener" onclick="marcarAvisado('${j.id}')" class="shrink-0 bg-emerald-600 text-white font-bold text-sm px-3.5 py-2.5 rounded-xl">💬 Avisar</a>`
+        : `<button onclick="copiarAviso('${j.id}')" class="shrink-0 bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs px-3 py-2.5 rounded-xl">📋 Copiar<br><span class="font-medium text-[10px]">sin celular</span></button>`;
+      return `<div class="flex items-center gap-2 border border-slate-200 rounded-2xl p-3"><div class="min-w-0 flex-1"><div class="font-bold text-slate-900 truncate">${esc(j.nombre)}</div><div class="text-xs font-semibold ${f ? 'text-slate-500' : 'text-rose-700'}">Debe $${$(m.tot)}${marca}</div></div>${btn}</div>`;
+    }).join('');
+  };
+  window.abrirRecordatorios = function () {
+    abrirPanel('💬 Recordatorios de deuda', `<p class="text-xs text-slate-500">Tocá <b>Avisar</b> y se abre WhatsApp con el mensaje ya escrito para ese jugador. Solo tenés que enviarlo.</p>
+      <label class="block text-[11px] font-bold text-slate-600">Datos para que te paguen (alias / CBU). Se agregan al mensaje.</label>
+      <input id="rec-pago" type="text" value="${esc(LS('5digos_datos_pago'))}" oninput="guardarDatosPago(this.value)" placeholder="Ej: Alias 5digos.fc · Titular: Danilo" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+      <label class="flex items-center gap-2 text-xs font-bold text-slate-600"><input type="checkbox" ${recPrevio ? 'checked' : ''} onchange="recPrevio=this.checked;renderRec()" class="w-5 h-5"> Incluir también el mes en curso (aviso antes del vencimiento)</label>
+      <div id="rec-lista" class="space-y-2"></div>`);
+    renderRec();
+  };
+  window.guardarDatosPago = v => LS('5digos_datos_pago', v);
+
+  // ===== 2) Mi estado (para jugadores) =====
+  const jugYo = () => { const id = LS('5digos_yo'); return state.jugadores.find(j => j.id === id) || null; };
+  function resumenYo(j) {
+    const d = deudaJ(j), filas = filasEstado(j);
+    const lav = (state.camisetas || []).filter(c => tk(c.jugador) === tk(j.nombre) && String(c.estado || '').toLowerCase().indexOf('devuel') < 0);
+    return `<div class="rounded-2xl p-4 ${d <= 0 ? 'bg-emerald-50 border border-emerald-200' : 'bg-rose-50 border border-rose-200'}">
+        <div class="text-lg font-black ${d <= 0 ? 'text-emerald-800' : 'text-rose-800'}">${d <= 0 ? '✅ ¡Estás al día!' : '⚠️ Debés $' + $(d)}</div>
+        <div class="text-xs text-slate-600 mt-0.5">Total abonado hasta hoy: <b>$${$(j.total)}</b></div></div>
+      <div class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">${filas.map(f => `<div class="flex items-center gap-3 px-3 py-2.5"><span class="w-6 text-center">${f.ic}</span><div class="flex-1 min-w-0"><div class="text-sm font-bold text-slate-800">${NOMBRES[f.m]}</div><div class="text-xs font-semibold ${f.cls}">${esc(f.txt)}</div></div></div>`).join('')}</div>
+      ${lav.length ? `<div class="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">👕 <b>Tenés las camisetas para lavar</b> (desde el ${esc(lav[0].fecha)}). ¡Acordate de devolverlas!</div>` : ''}
+      <p class="text-[11px] text-slate-400">La cuota se paga del 1 al ${VENCE_DIA} de cada mes. Si algo no coincide, avisale al tesorero.</p>`;
+  }
+  window.renderYo = function () {
+    const box = document.getElementById('yo-res'); if (!box) return;
+    const j = jugYo(); box.innerHTML = j ? resumenYo(j) : '<p class="text-sm text-slate-500">Elegí tu nombre para ver tus cuotas.</p>';
+  };
+  window.elegirYo = id => { LS('5digos_yo', id); renderYo(); renderMiBanner(); };
+  window.abrirMiEstado = function () {
+    abrirPanel('🔎 Mi estado', `<label class="block text-xs font-bold text-slate-600">Elegí tu nombre</label>
+      <select id="yo-sel" onchange="elegirYo(this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-base bg-white"><option value="">— Seleccioná —</option>${state.jugadores.slice().sort(alfa).map(j => `<option value="${esc(j.id)}">${esc(j.nombre)}</option>`).join('')}</select>
+      <div id="yo-res" class="space-y-3"></div>`);
+    document.getElementById('yo-sel').value = LS('5digos_yo'); renderYo();
+  };
+  window.renderMiBanner = function () {
+    const el = document.getElementById('mi-banner'); if (!el) return;
+    if (rolActual !== 'lectura' || !state.jugadores.length) { el.innerHTML = ''; return; }
+    const j = jugYo(), d = j ? deudaJ(j) : 0;
+    el.innerHTML = `<div class="flex items-center gap-3 rounded-2xl border p-3.5 ${!j ? 'bg-white border-slate-200' : d <= 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}">
+      <span class="text-2xl">${!j ? '🔎' : d <= 0 ? '✅' : '⚠️'}</span>
+      <div class="flex-1 min-w-0 text-sm">${j ? `<b>Hola ${esc(primerNombre(j.nombre))}!</b><div class="text-xs ${d <= 0 ? 'text-emerald-800' : 'text-rose-800'} font-semibold">${d <= 0 ? 'Estás al día con las cuotas' : 'Debés $' + $(d)}</div>` : '<b>¿Cómo estoy con las cuotas?</b><div class="text-xs text-slate-500">Elegí tu nombre y mirá tu estado.</div>'}</div>
+      <button onclick="abrirMiEstado()" class="shrink-0 bg-slate-900 text-white font-bold text-xs px-3 py-2.5 rounded-xl">${j ? 'Ver detalle' : 'Ver mi estado'}</button></div>`;
+  };
+  const _rt = renderTodo; renderTodo = function () { _rt(); renderMiBanner(); };
+
+  // ===== 3) Recibo de pago (imagen para compartir) =====
+  window.ofrecerRecibo = function (id, m, importe, concepto) {
+    const j = state.jugadores.find(x => x.id === id); if (!j || !(importe > 0)) return;
+    document.getElementById('rec-snack')?.remove();
+    const d = document.createElement('div'); d.id = 'rec-snack'; d.className = 'solo-admin fixed left-3 right-3 z-[57] max-w-md mx-auto flex items-center gap-2 bg-slate-900 text-white rounded-2xl px-3.5 py-2.5 shadow-xl no-print';
+    d.style.bottom = 'calc(92px + env(safe-area-inset-bottom))';
+    d.innerHTML = `<div class="flex-1 text-xs font-semibold leading-snug">✅ ${esc(primerNombre(j.nombre))}: $${$(importe)} · ${esc(concepto)}</div><button id="rs-go" class="bg-amber-400 text-slate-900 font-extrabold text-xs px-3 py-2.5 rounded-xl">🧾 Recibo</button><button id="rs-x" class="px-2 text-slate-300 text-lg" aria-label="Cerrar">✕</button>`;
+    document.body.appendChild(d);
+    d.querySelector('#rs-go').onclick = () => { d.remove(); generarRecibo(id, importe, concepto); };
+    d.querySelector('#rs-x').onclick = () => d.remove();
+    setTimeout(() => d.remove(), 15000);
+  };
+  window.reciboManual = function (id) {
+    const j = state.jugadores.find(x => x.id === id); if (!j) return;
+    const pag = pagadoMes(j, mesVista);
+    if (pag > 0) generarRecibo(id, pag, (mesVista === 0 ? 'Inscripción' : 'Pagos de ' + NOMBRES[mesVista]));
+    else toast('No hay pagos cargados en ' + NOMBRES[mesVista] + ' para ' + primerNombre(j.nombre), true);
+  };
+  window.generarRecibo = async function (id, importe, concepto) {
+    const j = state.jugadores.find(x => x.id === id); if (!j) return;
+    const logo = await logoImg(), W = 1080, H = 1680, AZ = '#1e2d66', CR = '#f4efe0', F = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), ahora = new Date(), p2 = n => String(n).padStart(2, '0');
+    const nro = `${ahora.getFullYear()}${p2(ahora.getMonth() + 1)}${p2(ahora.getDate())}-${p2(ahora.getHours())}${p2(ahora.getMinutes())}`;
+    const T = (t, px, py, font, col, al) => { x.font = font; x.fillStyle = col; x.textAlign = al || 'left'; x.fillText(t, px, py); };
+    x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = AZ; x.fillRect(0, 0, W, 250);
+    if (logo) { x.save(); x.beginPath(); x.arc(150, 125, 84, 0, 7); x.clip(); x.drawImage(logo, 66, 41, 168, 168); x.restore(); x.strokeStyle = CR; x.lineWidth = 6; x.beginPath(); x.arc(150, 125, 84, 0, 7); x.stroke(); }
+    T('RECIBO DE PAGO', 270, 92, `800 58px ${F}`, CR); T('5DIGOS F.C.  ·  Torneo +30 Zona B', 270, 150, `500 30px ${F}`, '#d7dcf0'); T('N° ' + nro, 270, 200, `700 28px ${F}`, '#aab6df');
+    let y = 300;
+    T('RECIBIMOS DE', 60, y, `700 26px ${F}`, '#64748b'); y += 62;
+    let nom = j.nombre, fs = 58; do { x.font = `800 ${fs}px ${F}`; fs -= 3; } while (x.measureText(nom).width > 960 && fs > 30);
+    T(nom, 60, y, x.font, '#0f172a'); y += 50; x.fillStyle = '#e2e8f0'; x.fillRect(60, y, 960, 3); y += 50;
+    T('CONCEPTO', 60, y, `700 26px ${F}`, '#64748b'); y += 56; T(concepto, 60, y, `700 46px ${F}`, '#0f172a'); y += 60;
+    x.fillStyle = '#ecfdf5'; x.strokeStyle = '#a7f3d0'; x.lineWidth = 3; x.beginPath(); x.roundRect(60, y, 960, 210, 28); x.fill(); x.stroke();
+    T('IMPORTE RECIBIDO', 540, y + 48, `700 26px ${F}`, '#047857', 'center'); T('$ ' + $(importe), 540, y + 130, `900 110px ${F}`, '#047857', 'center'); y += 260;
+    T('FECHA', 60, y, `700 26px ${F}`, '#64748b'); T(ahora.toLocaleDateString('es-AR') + ' · ' + p2(ahora.getHours()) + ':' + p2(ahora.getMinutes()) + ' hs', 60, y + 54, `600 40px ${F}`, '#0f172a'); y += 130;
+    x.fillStyle = '#eef2ff'; x.fillRect(0, y, W, 76); T('ESTADO DE TUS CUOTAS', 60, y + 38, `800 28px ${F}`, AZ); y += 76;
+    filasEstado(j).forEach((f, i) => {
+      if (i % 2 === 0) { x.fillStyle = '#f8fafc'; x.fillRect(0, y, W, 76); }
+      T(NOMBRES[f.m], 60, y + 38, `700 32px ${F}`, '#0f172a');
+      x.fillStyle = f.col; x.beginPath(); x.arc(470, y + 38, 11, 0, 7); x.fill();
+      let t = f.txt; x.font = `600 28px ${F}`; while (x.measureText(t).width > 500 && t.length > 6) t = t.slice(0, -2); if (t !== f.txt) t += '…';
+      T(t, 496, y + 38, `600 28px ${F}`, f.col); y += 76;
+    });
+    const d = deudaJ(j); y += 20;
+    T(d <= 0 ? '✔ ¡Estás al día!' : 'Saldo pendiente: $ ' + $(d), W / 2, y + 40, `800 44px ${F}`, d <= 0 ? '#047857' : '#be123c', 'center');
+    x.fillStyle = AZ; x.fillRect(0, H - 130, W, 130); T('Recibió: Tesorería · 5DIGOS F.C.', W / 2, H - 80, `700 32px ${F}`, CR, 'center'); T('Comprobante generado desde la app del equipo', W / 2, H - 38, `500 22px ${F}`, '#aab6df', 'center');
+    mostrarImagenModal(c.toDataURL('image/png'), '5DIGOS-recibo-' + tk(j.nombre).replace(/ /g, '-') + '-' + nro);
+  };
+
+  // ===== 4) Historial de cambios (solo administrador) =====
+  let hist = [];
+  window.renderHist = function (q) {
+    const box = document.getElementById('hist-lista'); if (!box) return; q = tk(q || '');
+    const l = hist.filter(h => !q || tk(h.d + ' ' + h.a).includes(q));
+    box.innerHTML = l.length ? l.map(h => `<div class="border-b border-slate-100 py-2"><div class="text-[11px] font-semibold text-slate-400">${esc(h.f)}</div><div class="text-sm text-slate-800">${esc(h.d)}</div></div>`).join('') : '<p class="text-sm text-slate-500 text-center py-4">Sin movimientos.</p>';
+  };
+  window.abrirHistorial = async function () {
+    abrirPanel('📜 Historial de cambios', '<p class="text-sm text-slate-500">Cargando…</p>');
+    const body = document.getElementById('panel-body');
+    try {
+      const r = await fetch(API_URL + '?historial=json&token=' + encodeURIComponent(API_TOKEN)), d = await r.json();
+      if (d.error === 'unauthorized') { cerrarPanel(); cerrarSesion(true, 'Tu clave ya no es válida. Ingresá de nuevo.'); return; }
+      if (!Array.isArray(d.historial)) throw new Error('sin historial');
+      hist = d.historial;
+      body.innerHTML = `<p class="text-xs text-slate-500">Últimos ${hist.length} cambios cargados desde la app (del más nuevo al más viejo).</p><input type="search" oninput="renderHist(this.value)" placeholder="Buscar jugador o acción…" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><div id="hist-lista"></div>`;
+      renderHist('');
+    } catch (e) { body.innerHTML = '<p class="text-sm text-rose-700 font-semibold">No se pudo cargar el historial.</p><p class="text-xs text-slate-500">Si recién actualizaste el sistema, falta pegar el nuevo <b>codigo.gs</b> en Apps Script y publicar una nueva versión.</p>'; }
+  };
+})();
+</script>
 <script>
 // ===== Capa móvil: barra inferior, tarjetas, WhatsApp, auto-sync =====
 window.alert = (m) => toast(String(m));
-setRol(guardado('5digos_rol') || 'admin'); actualizarBadgeCola(); actualizarInstalar();
+setRol(guardado('5digos_rol') || 'admin'); actualizarBadgeCola(); actualizarInstalar(); renderMiBanner();
 window.addEventListener('online', () => flushCola());
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(() => {});
 (function(){
@@ -2388,9 +2583,8 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) nav
       const debe=deudaJ(j), pend=pendientes(j).join(', ');
       const st=debe<=0?'<span class="px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-800">✅ Al día</span>'
         :`<span class="px-2.5 py-1 rounded-full text-[11px] font-black bg-rose-100 text-rose-800">⚠️ Debe $${$(debe)}</span>`;
-      const cel=String(j.celular||'').replace(/\D/g,'').replace(/^0/,'');
-      const msg=encodeURIComponent(`Hola ${j.nombre.split(',').pop().trim()}! Te recuerdo que tenés pendiente en 5DIGOS F.C.: $${$(Math.max(debe,0))}${pend?' ('+pend+')':''}. ¡Gracias!`);
-      const wa=cel&&debe>0?`<a class="pbtn bg-emerald-600 text-white" href="https://wa.me/549${cel}?text=${msg}" target="_blank" rel="noopener">💬 Avisar</a>`:'';
+      const wa=(debe>0?`<a class="pbtn bg-emerald-600 text-white solo-admin" href="${waLink(j)}" target="_blank" rel="noopener" onclick="marcarAvisado('${j.id}')">💬 Recordar</a>`:'')
+        +`<button class="pbtn bg-amber-50 text-amber-800 border border-amber-200 solo-admin" onclick="reciboManual('${j.id}')">🧾 Recibo</button>`;
       return `<div class="pcard">
         <div class="flex items-start justify-between gap-2 mb-2.5"><div class="min-w-0"><div class="font-extrabold text-slate-900 leading-tight">${esc(j.nombre)}</div>
         <div class="text-xs text-slate-500 mt-0.5">Abonado: <b class="text-emerald-700">$${$(j.total)}</b></div></div>${st}</div>
