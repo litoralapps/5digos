@@ -424,7 +424,7 @@ function mostrarBannerInstalar(forzar) {
             <h1 class="truncate text-base font-extrabold tracking-wider uppercase leading-none">5DIGOS FÚTBOL CLUB</h1>
             <span class="text-[10px] bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded font-black tracking-wide">+30 ZONA B</span>
           </div>
-          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v27</span>
+          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v29</span>
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
@@ -702,6 +702,14 @@ function mostrarBannerInstalar(forzar) {
 
     <!-- ==================== PESTAÑA 3: REMANENTES Y CAJA EXTRA ==================== -->
     <section id="tab-remanente" class="hidden space-y-4">
+      <div class="solo-admin bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm no-print">
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div class="min-w-0"><h3 class="font-bold text-slate-800 text-sm">🤝 Aportes por jugador</h3><p class="text-xs text-slate-500 mt-0.5">Cuando cada jugador pone plata para algo (camisetas, asado…): ves quién pagó y quién no.</p></div>
+          <button onclick="abrirNuevoCobro()" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl">+ Nuevo aporte</button>
+        </div>
+        <div id="cobros-lista" class="space-y-2"></div>
+      </div>
+
       <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm no-print">
         <h3 class="font-bold text-slate-800 text-sm mb-1">Cargar Remanente o Ingreso Extra</h3>
         <p class="text-xs text-slate-500 mb-4">Anotá plata sobrante de partidos, asados, rifas o remanente anterior en caja.</p>
@@ -766,28 +774,43 @@ function mostrarBannerInstalar(forzar) {
     <section id="tab-liga" class="hidden space-y-4">
       <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm no-print">
         <h3 class="font-bold text-slate-800 text-sm mb-3">Registrar Gasto o Pago a la Liga</h3>
-        <form onsubmit="agregarPagoLiga(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha</label>
-            <input id="liga-fecha" type="date" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-slate-900">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Concepto</label>
-            <input id="liga-concepto" type="text" placeholder="Ej: Cancha Fecha 1, Planilla" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-slate-900">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Costo Estimado ($)</label>
-            <input id="liga-costo" type="text" inputmode="numeric" placeholder="80000" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-slate-900">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Monto Pagado ($)</label>
-            <div class="flex gap-2">
-              <input id="liga-pagado" type="text" inputmode="numeric" placeholder="80000" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-slate-900">
-              <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-4 py-2 rounded-xl text-sm transition">
-                + Guardar
-              </button>
+        <form onsubmit="agregarPagoLiga(event)" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha</label>
+              <input id="liga-fecha" type="date" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-slate-900">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Descripción <span class="font-normal text-slate-400">(opcional si tildás Mensual o Fecha)</span></label>
+              <input id="liga-concepto" type="text" placeholder="Ej: Planilla, árbitros…" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-slate-900">
             </div>
           </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/60">
+              <label class="flex items-center gap-2.5 cursor-pointer"><input id="liga-mensual" type="checkbox" onchange="ligaCalc()" class="w-5 h-5"><span class="font-bold text-sm text-slate-800">Mensual</span></label>
+              <div class="flex items-center gap-2 mt-2"><span class="text-xs text-slate-500">Valor $</span><input id="liga-p-mensual" type="text" inputmode="numeric" oninput="ligaCalc(true)" class="w-28 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-sm font-semibold"></div>
+            </div>
+            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/60">
+              <label class="flex items-center gap-2.5 cursor-pointer"><input id="liga-fechas" type="checkbox" onchange="ligaCalc()" class="w-5 h-5"><span class="font-bold text-sm text-slate-800">Fecha</span><span class="text-xs text-slate-500">(partido jugado)</span></label>
+              <div class="flex items-center gap-2 mt-2 flex-wrap"><span class="text-xs text-slate-500">Cantidad</span>
+                <button type="button" onclick="ligaCant(-1)" class="w-8 h-8 rounded-lg border border-slate-300 bg-white font-bold">−</button><span id="liga-cant" class="w-6 text-center font-extrabold">1</span><button type="button" onclick="ligaCant(1)" class="w-8 h-8 rounded-lg border border-slate-300 bg-white font-bold">+</button>
+                <span class="text-xs text-slate-500 ml-1">Valor c/u $</span><input id="liga-p-fecha" type="text" inputmode="numeric" oninput="ligaCalc(true)" class="w-24 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-sm font-semibold"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Costo ($)</label>
+              <input id="liga-costo" type="text" inputmode="numeric" placeholder="80000" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-slate-900">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Monto pagado ($) <span class="font-normal text-slate-400">(si pagaste menos, cambialo)</span></label>
+              <div class="flex gap-2">
+                <input id="liga-pagado" type="text" inputmode="numeric" placeholder="80000" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-slate-900">
+                <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-4 py-2 rounded-xl text-sm transition">+ Guardar</button>
+              </div>
+            </div>
+          </div>
+          <p id="liga-detalle" class="text-xs font-semibold text-slate-500 min-h-[1rem]"></p>
         </form>
       </div>
 
@@ -1479,7 +1502,7 @@ function mostrarBannerInstalar(forzar) {
 
     let rolActual = 'admin';
     function setRol(r) { rolActual = r || 'admin'; try { localStorage.getItem('5digos_token') ? localStorage.setItem('5digos_rol', rolActual) : sessionStorage.setItem('5digos_rol', rolActual); } catch (e) {} document.body.classList.toggle('solo-lectura', rolActual === 'lectura' || rolActual === 'jugador'); document.body.classList.toggle('rol-jugador', rolActual === 'jugador'); document.documentElement.classList.toggle('rol-jugador', rolActual === 'jugador');
-      const hs = document.getElementById('hdr-sub'); if (hs) hs.innerHTML = '<b class="font-bold text-slate-200">' + (rolActual === 'lectura' || rolActual === 'jugador' ? 'Modo jugador' : 'Administrador') + '</b><span class="hidden sm:inline"> · Torneo Fútbol 7 • Complejo Club 12 · v27</span>'; }
+      const hs = document.getElementById('hdr-sub'); if (hs) hs.innerHTML = '<b class="font-bold text-slate-200">' + (rolActual === 'lectura' || rolActual === 'jugador' ? 'Modo jugador' : 'Administrador') + '</b><span class="hidden sm:inline"> · Torneo Fútbol 7 • Complejo Club 12 · v29</span>'; }
 
     // ===== Cambios sin conexión: se guardan en el teléfono y se envían apenas hay señal =====
     const COLA_KEY = '5digos_cola';
@@ -1605,6 +1628,9 @@ function mostrarBannerInstalar(forzar) {
         state.respaldo = data.respaldo || null;
         state.yoId = data.yo || null;
         state.datosPago = data.datosPago || '';
+        state.cobros = data.cobros || [];
+        if (data.ligaPrecios) state.ligaPrecios = data.ligaPrecios;
+        if (typeof ligaPintarPrecios === 'function') ligaPintarPrecios();
         if (data.rol === 'admin' && data.datosPago) { try { localStorage.setItem('5digos_datos_pago', data.datosPago); } catch (x) {} }
         state.temporadas = data.temporadas || [];
         guardarLocal();
@@ -1618,6 +1644,7 @@ function mostrarBannerInstalar(forzar) {
       renderJugadores();
       renderCamisetas();
       renderRemanentes();
+      if (typeof renderCobros === 'function') renderCobros();
       renderLiga();
       renderReporte();
       renderReporteMensual();
@@ -1988,7 +2015,7 @@ function mostrarBannerInstalar(forzar) {
           <td class="py-3 px-4 font-semibold text-slate-800">${esc(r.detalle)}</td>
           <td class="py-3 px-4 text-right font-black text-indigo-700">+$${Number(r.monto).toLocaleString('es-AR')}</td>
           <td class="py-3 px-3 text-center no-print">
-            <button onclick="eliminarRemanente(${idx})" class="text-rose-500 hover:text-rose-700 text-xs font-semibold">Borrar</button>
+            ${String(r.id || '').startsWith('cb_') ? '<span class="text-[11px] text-slate-400" title="Se actualiza sola desde Aportes por jugador">🔒 automático</span>' : `<button onclick="eliminarRemanente(${idx})" class="text-rose-500 hover:text-rose-700 text-xs font-semibold">Borrar</button>`}
           </td>
         `;
         tbody.appendChild(tr);
@@ -2311,14 +2338,38 @@ function mostrarBannerInstalar(forzar) {
       api({ action: "eliminarRemanente", id: r.id });
     }
 
+    // Valores de la liga: los carga el tesorero al empezar la temporada (⚙️ Configuración → Valores de la liga)
+    const ligaPrecios = () => Object.assign({ mensual: 70000, fecha: 80000 }, state.ligaPrecios || {});
+    function ligaPintarPrecios() {
+      const a = document.getElementById('liga-p-mensual'), b = document.getElementById('liga-p-fecha'); if (!a || !b) return;
+      const p = ligaPrecios();
+      if (!a.dataset.tocado && document.activeElement !== a) a.value = p.mensual;
+      if (!b.dataset.tocado && document.activeElement !== b) b.value = p.fecha;
+    }
+    const ligaCantidad = () => Math.max(1, parseInt(document.getElementById('liga-cant').textContent, 10) || 1);
+    function ligaCant(d) { const el = document.getElementById('liga-cant'); el.textContent = Math.min(20, Math.max(1, ligaCantidad() + d)); ligaCalc(); }
+    function ligaCalc(editoPrecio) {
+      const pm = monto('liga-p-mensual'), pf = monto('liga-p-fecha');
+      if (editoPrecio) { document.getElementById('liga-p-mensual').dataset.tocado = '1'; document.getElementById('liga-p-fecha').dataset.tocado = '1'; }
+      const m = document.getElementById('liga-mensual').checked, f = document.getElementById('liga-fechas').checked, n = ligaCantidad();
+      const det = document.getElementById('liga-detalle');
+      if (!m && !f) { det.textContent = ''; return; }
+      const total = (m ? pm : 0) + (f ? n * pf : 0), fm = v => '$' + Number(v).toLocaleString('es-AR');
+      document.getElementById('liga-costo').value = total; document.getElementById('liga-pagado').value = total;
+      det.textContent = [m ? 'Mensual ' + fm(pm) : '', f ? n + ' × fecha ' + fm(pf) : ''].filter(Boolean).join(' + ') + ' = ' + fm(total);
+    }
+    ligaPintarPrecios();
+
     function agregarPagoLiga(e) {
       e.preventDefault();
       const fecha = document.getElementById('liga-fecha').value;
-      const concepto = document.getElementById('liga-concepto').value.trim();
+      const desc = document.getElementById('liga-concepto').value.trim();
       const costo = monto('liga-costo');
       const pagado = monto('liga-pagado');
-
-      if (!concepto) return;
+      const esMensual = document.getElementById('liga-mensual').checked, esFecha = document.getElementById('liga-fechas').checked, cant = ligaCantidad();
+      const partes = []; if (esMensual) partes.push('Mensual'); if (esFecha) partes.push(cant + (cant === 1 ? ' fecha' : ' fechas'));
+      const concepto = partes.length ? partes.join(' + ') + (desc ? ' · ' + desc : '') : desc;
+      if (!concepto) { toast('Tildá Mensual o Fecha, o escribí una descripción', true); return; }
 
       const estado = (pagado >= costo) ? "Pagado" : (pagado > 0 ? "Parcial" : "Pendiente");
       const nuevo = {
@@ -2336,6 +2387,7 @@ function mostrarBannerInstalar(forzar) {
       document.getElementById('liga-concepto').value = '';
       document.getElementById('liga-costo').value = '';
       document.getElementById('liga-pagado').value = '';
+      document.getElementById('liga-mensual').checked = false; document.getElementById('liga-fechas').checked = false; document.getElementById('liga-cant').textContent = '1'; delete document.getElementById('liga-p-mensual').dataset.tocado; delete document.getElementById('liga-p-fecha').dataset.tocado; ligaPintarPrecios(); ligaCalc();
       guardarLocal();
 
       if (API_URL) {
@@ -2637,12 +2689,13 @@ async function exportarExcel() {
       ${it('tarifas', '💲', 'Tarifas de cuotas', 'Inscripción y valor de cada mes')}
       ${it('respaldo', '💾', 'Respaldo automático', r ? txtResp(r) + (r.ultimo ? ' · último ' + r.ultimo : '') : 'Copia de la planilla en tu Drive')}
       ${it('temporadas', '📚', 'Temporadas anteriores', nT ? nT + (nT === 1 ? ' temporada guardada' : ' temporadas guardadas') : 'Todavía no hay ninguna')}
+      ${it('liga', '🏟️', 'Valores de la liga', state.ligaPrecios ? 'Mensual $' + Number(state.ligaPrecios.mensual).toLocaleString('es-AR') + ' · cada fecha $' + Number(state.ligaPrecios.fecha).toLocaleString('es-AR') : 'Mensual y valor de cada fecha')}
       ${it('pago', '💳', 'Datos para pagar', 'Alias / CBU que ven los jugadores')}
       ${it('planilla', '📋', 'Planilla de la liga', 'Genera el Excel con el plantel, delegado, subdelegado y DT')}
       ${it('nueva', '🏁', 'Nueva temporada', 'Cierra esta y arranca todo de cero')}
     </div>`);
   };
-  window.cfgIr = k => { cerrarPanel(); ({ tarifas: abrirModalPrecios, respaldo: abrirRespaldo, temporadas: abrirTemporadas, planilla: abrirPlanilla, pago: abrirDatosPago, nueva: abrirNuevaTemporada })[k](); };
+  window.cfgIr = k => { cerrarPanel(); ({ tarifas: abrirModalPrecios, respaldo: abrirRespaldo, temporadas: abrirTemporadas, planilla: abrirPlanilla, pago: abrirDatosPago, liga: abrirValoresLiga, nueva: abrirNuevaTemporada })[k](); };
 
   // ---------- Respaldo ----------
   window.abrirRespaldo = function () {
@@ -2691,7 +2744,8 @@ async function exportarExcel() {
       camisetas: (state.camisetas || []).map(c => ({ fecha: c.fecha, jugador: c.jugador, estado: c.estado })),
       remanentes: (state.remanentes || []).map(r => ({ fecha: r.fecha, detalle: r.detalle, monto: r.monto })),
       gastos: (state.gastos || []).map(g => ({ fecha: g.fecha, detalle: g.detalle, monto: g.monto, origen: g.origen })),
-      gastosLiga: (state.gastosLiga || []).map(g => ({ fecha: g.fecha, concepto: g.concepto, costo: g.costo, pagado: g.pagado }))
+      gastosLiga: (state.gastosLiga || []).map(g => ({ fecha: g.fecha, concepto: g.concepto, costo: g.costo, pagado: g.pagado })),
+      cobros: (state.cobros || []).map(c => { const v = Object.values(c.pagos || {}).filter(x => x > 0); return { fecha: c.fecha, descripcion: c.descripcion, monto: c.monto, pagaron: v.length, total: state.jugadores.length, cobrado: v.reduce((a, x) => a + x, 0) }; })
     };
   }
 
@@ -2735,6 +2789,7 @@ async function exportarExcel() {
     if (r.ok) {
       ['5digos_avisados', '5digos_cumple_oculto'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
       cerrarPanel(); await cargarDatos(true); toast('✅ Nueva temporada lista' + (saldoFavor ? ' · pasó ' + peso(saldoFavor) + ' a favor' : ''));
+      setTimeout(() => abrirValoresLiga(true), 700);   // lo primero de la temporada nueva: cargar lo que cobra la liga
       return;
     }
     if (r.msg === 'unauthorized') { cerrarPanel(); cerrarSesion(true, 'Tu clave ya no es válida. Ingresá de nuevo.'); return; }
@@ -2768,6 +2823,7 @@ async function exportarExcel() {
       <h4 class="font-bold text-sm text-slate-800">Ingresos extras</h4>${lista(d.remanentes, x => fila(esc(x.detalle) + ' · ' + esc(x.fecha), peso(x.monto)))}
       <h4 class="font-bold text-sm text-slate-800">Gastos extras</h4>${lista(d.gastos, x => fila(esc(x.detalle) + ' · ' + esc(x.fecha), peso(x.monto)))}
       <h4 class="font-bold text-sm text-slate-800">Pagos a la Liga</h4>${lista(d.gastosLiga, x => fila(esc(x.concepto), peso(x.pagado) + ' de ' + peso(x.costo)))}
+      ${(d.cobros || []).length ? '<h4 class="font-bold text-sm text-slate-800">Aportes por jugador</h4>' + lista(d.cobros, x => fila(esc(x.descripcion) + ' · ' + x.pagaron + ' de ' + x.total + ' pagaron', peso(x.cobrado))) : ''}
       <p class="text-xs text-slate-500">👕 ${(d.camisetas || []).length} registros de camisetas.</p>
       <button onclick="abrirTemporadas()" class="w-full border border-slate-300 bg-white text-slate-700 font-bold text-sm py-2.5 rounded-xl">← Volver a la lista</button>`);
   };
@@ -2909,6 +2965,7 @@ async function exportarExcel() {
         <div class="text-lg font-black ${deuda <= 0 ? 'text-emerald-800' : 'text-rose-800'}">${deuda <= 0 ? '✅ ¡Estás al día!' : '⚠️ Debés $' + $m(deuda)}</div>
         <div class="text-xs text-slate-600 mt-0.5">Total abonado en la temporada: <b>$${$m(pagado)}</b></div></section>`
       + tarjeta('📅 Tus cuotas', `<div class="divide-y divide-slate-100">${filas.map(f => `<div class="flex items-center gap-3 px-3.5 py-2.5"><span class="w-6 text-center">${f.ic}</span><div class="flex-1 min-w-0"><div class="text-sm font-bold text-slate-800">${e(NOMBRES[f.m])}</div><div class="text-xs font-semibold ${f.cls}">${e(f.txt)}</div></div></div>`).join('')}</div>`)
+      + ((state.cobros || []).length ? tarjeta('🤝 Aportes', '<div class="divide-y divide-slate-100">' + state.cobros.map(c => { const pg = Number(c.pagado) || 0, ok = pg >= c.monto; return `<div class="flex items-center gap-3 px-3.5 py-2.5"><span class="w-6 text-center">${ok ? '✅' : pg > 0 ? '🟡' : '🔴'}</span><div class="flex-1 min-w-0"><div class="text-sm font-bold text-slate-800">${e(c.descripcion)}</div><div class="text-xs font-semibold ${ok ? 'text-emerald-700' : pg > 0 ? 'text-amber-700' : 'text-rose-700'}">${ok ? 'Pagado $' + $m(pg) : pg > 0 ? 'Parcial $' + $m(pg) + ' · faltan $' + $m(c.monto - pg) : 'Falta pagar $' + $m(c.monto)}</div></div></div>`; }).join('') + '</div>') : '')
       + (pago ? tarjeta('💳 Cómo pagar', `<div class="px-3.5 pb-3 text-sm text-slate-700 whitespace-pre-line">${e(pago)}</div>`) : '')
       + tarjeta('🪪 Tus datos', `<div class="px-3.5 pb-2.5">${dato('Fecha de nacimiento', j.nacimiento)}${dato('Obra social', j.obrasocial)}${dato('Celular', j.celular)}<p class="text-[11px] text-slate-400 pt-1.5">Se usan para la planilla de la liga. Si algo está mal o falta, avisale al tesorero.</p></div>`)
       + `<p class="text-[11px] text-slate-400 text-center">La cuota se paga del 1 al ${VENCE_DIA} de cada mes. Si algo no coincide, avisale al tesorero.</p>`;
@@ -2969,6 +3026,125 @@ async function exportarExcel() {
     btn.disabled = true; btn.textContent = 'Guardando…';
     const r = await enviar({ action: 'guardarDatosPago', texto });
     if (r.ok) { localStorage.setItem('5digos_datos_pago', texto); cerrarPanel(); await cargarDatos(true); toast('✅ Datos para pagar guardados'); return; }
+    msg.textContent = r.red ? 'Sin conexión. Probá de nuevo.' : 'El servidor respondió: ' + r.msg; btn.disabled = false; btn.textContent = 'Guardar';
+  };
+})();
+</script>
+<script>
+// ===== Aportes por jugador y valores de la liga =====
+(function () {
+  const $m = n => Number(n || 0).toLocaleString('es-AR');
+  const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $id = id => document.getElementById(id);
+  const cola = () => { try { return JSON.parse(localStorage.getItem('5digos_cola') || '[]').length; } catch (x) { return 0; } };
+  const orden = () => state.jugadores.slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  const resumen = c => { const p = c.pagos || {}, v = Object.values(p).filter(x => x > 0), cobrado = v.reduce((a, x) => a + x, 0), pagaron = state.jugadores.filter(j => (p[j.id] || 0) >= c.monto).length;
+    return { cobrado, pagaron, total: state.jugadores.length, meta: c.monto * state.jugadores.length }; };
+
+  // Espejo local de la fila automática de caja (el servidor la recalcula igual)
+  function espejoCaja(c) {
+    const v = Object.values(c.pagos || {}).filter(x => x > 0), total = v.reduce((a, x) => a + x, 0), id = 'cb_' + c.id;
+    state.remanentes = (state.remanentes || []).filter(r => r.id !== id);
+    if (total > 0) state.remanentes.unshift({ id, fecha: c.fecha, detalle: 'Aporte: ' + c.descripcion + ' (' + v.length + (v.length === 1 ? ' pagó)' : ' pagaron)'), monto: total });
+  }
+
+  window.renderCobros = function () {
+    const box = $id('cobros-lista'); if (!box) return;
+    const l = state.cobros || [];
+    if (!l.length) { box.innerHTML = '<p class="text-xs text-slate-400">Todavía no hay aportes. Tocá «+ Nuevo aporte», por ejemplo «Camisetas · $10.000».</p>'; return; }
+    box.innerHTML = l.map(c => { const r = resumen(c), pct = r.meta ? Math.min(100, Math.round(r.cobrado / r.meta * 100)) : 0, todos = r.pagaron >= r.total && r.total > 0;
+      return `<button onclick="abrirCobro('${e(c.id)}')" class="w-full text-left border ${todos ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-white'} rounded-xl p-3 active:bg-slate-50">
+        <div class="flex items-center justify-between gap-2"><span class="font-bold text-sm text-slate-800 truncate">${e(c.descripcion)}</span><span class="text-xs font-semibold text-slate-500 shrink-0">$${$m(c.monto)} c/u</span></div>
+        <div class="h-2 bg-slate-100 rounded-full overflow-hidden mt-2"><div class="h-full ${todos ? 'bg-emerald-500' : 'bg-indigo-500'}" style="width:${pct}%"></div></div>
+        <div class="flex justify-between text-xs mt-1.5"><span class="text-slate-600">${r.pagaron} de ${r.total} pagaron</span><span class="font-bold text-slate-800">$${$m(r.cobrado)} <span class="font-normal text-slate-400">de $${$m(r.meta)}</span></span></div></button>`; }).join('');
+  };
+
+  // ---------- Crear / editar ----------
+  window.abrirNuevoCobro = function (id) {
+    const c = id ? state.cobros.find(x => x.id === id) : null, hoy = new Date().toISOString().slice(0, 10);
+    abrirPanel(c ? '✏️ Editar aporte' : '🤝 Nuevo aporte', `
+      <p class="text-sm text-slate-600">${c ? 'Cambiá la descripción o el monto.' : 'Se le cobra el mismo monto a cada jugador del plantel. Después marcás quién pagó.'}</p>
+      <label class="block text-xs font-bold text-slate-600">Descripción</label>
+      <input id="cb-desc" type="text" maxlength="120" value="${e(c ? c.descripcion : '')}" placeholder="Ej: Camisetas nuevas" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-base">
+      <label class="block text-xs font-bold text-slate-600">Monto por jugador ($)</label>
+      <input id="cb-monto" type="text" inputmode="numeric" value="${c ? c.monto : ''}" placeholder="10000" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-base">
+      ${c ? '' : `<label class="block text-xs font-bold text-slate-600">Fecha</label><input id="cb-fecha" type="date" value="${hoy}" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-base">`}
+      <p id="cb-msg" class="text-sm font-semibold text-rose-700 min-h-[1.25rem]"></p>
+      <button onclick="cobroGuardar('${c ? e(c.id) : ''}')" class="w-full bg-indigo-600 text-white font-extrabold py-3.5 rounded-xl">${c ? 'Guardar cambios' : 'Crear aporte'}</button>`);
+  };
+  window.cobroGuardar = function (id) {
+    const desc = $id('cb-desc').value.trim(), monto = Math.round(Number(String($id('cb-monto').value).replace(/[.\s$]/g, '').replace(',', '.')) || 0), msg = $id('cb-msg');
+    if (!desc) { msg.textContent = 'Escribí una descripción.'; return; }
+    if (!(monto > 0)) { msg.textContent = 'Poné el monto por jugador.'; return; }
+    if (id) {
+      const c = state.cobros.find(x => x.id === id); c.descripcion = desc; c.monto = monto; espejoCaja(c); guardarLocal();
+      api({ action: 'editarCobro', id, descripcion: desc, monto }); cerrarPanel(); toast('✅ Aporte actualizado'); return;
+    }
+    const f = $id('cb-fecha').value, c = { id: uid(), fecha: f ? f.split('-').reverse().join('/') : new Date().toLocaleDateString('es-AR'), descripcion: desc, monto, pagos: {} };
+    state.cobros = [c, ...(state.cobros || [])]; guardarLocal();
+    api({ action: 'crearCobro', id: c.id, fecha: c.fecha, descripcion: desc, monto });
+    cerrarPanel(); toast('✅ Aporte creado'); setTimeout(() => abrirCobro(c.id), 250);
+  };
+
+  // ---------- Detalle: quién pagó ----------
+  const fila = (c, j) => { const m = (c.pagos || {})[j.id] || 0, ok = m >= c.monto;
+    return `<div id="cbr-${e(j.id)}" class="flex items-center gap-2.5 py-2 border-b border-slate-100"><input type="checkbox" ${ok ? 'checked' : ''} onchange="cobroTilde('${e(c.id)}','${e(j.id)}',this.checked)" class="w-6 h-6 shrink-0">
+      <div class="min-w-0 flex-1"><div class="text-sm font-semibold text-slate-800 truncate">${e(j.nombre)}</div><div id="cbs-${e(j.id)}" class="text-[11px] font-semibold ${ok ? 'text-emerald-700' : m > 0 ? 'text-amber-700' : 'text-rose-600'}">${ok ? 'Pagó' : m > 0 ? 'Parcial · faltan $' + $m(c.monto - m) : 'No pagó'}</div></div>
+      <div class="flex items-center gap-1 shrink-0"><span class="text-xs text-slate-400">$</span><input id="cbm-${e(j.id)}" type="text" inputmode="numeric" value="${m || ''}" placeholder="0" onchange="cobroMonto('${e(c.id)}','${e(j.id)}',this.value)" class="w-20 border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-right"></div></div>`; };
+  function pintarResumenCobro(c) { const r = resumen(c), el = $id('cb-res'); if (el) el.innerHTML = `<b>${r.pagaron} de ${r.total}</b> pagaron · recaudado <b>$${$m(r.cobrado)}</b> de $${$m(r.meta)}`; }
+  window.abrirCobro = function (id) {
+    const c = state.cobros.find(x => x.id === id); if (!c) return;
+    abrirPanel('🤝 ' + c.descripcion, `
+      <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-900"><div class="font-bold">$${$m(c.monto)} por jugador · ${e(c.fecha)}</div><div id="cb-res" class="text-xs mt-0.5"></div></div>
+      <div class="grid grid-cols-3 gap-2"><button onclick="cobroCompartir('${e(id)}')" class="col-span-3 sm:col-span-1 bg-emerald-600 text-white font-bold text-xs py-2.5 rounded-xl">📲 Compartir lista</button><button onclick="abrirNuevoCobro('${e(id)}')" class="border border-slate-300 bg-white text-slate-700 font-bold text-xs py-2.5 rounded-xl">✏️ Editar</button><button onclick="cobroBorrar('${e(id)}')" class="border border-rose-200 bg-rose-50 text-rose-700 font-bold text-xs py-2.5 rounded-xl">🗑 Eliminar</button></div>
+      <div id="cb-filas">${orden().map(j => fila(c, j)).join('')}</div>
+      <button onclick="cobroTodos('${e(id)}')" class="w-full border border-slate-300 bg-white text-slate-600 font-bold text-xs py-2.5 rounded-xl">Marcar a todos como pagaron</button>`);
+    pintarResumenCobro(c);
+  };
+  function aplicarPago(c, j, monto) {
+    if (monto > 0) c.pagos[j.id] = monto; else delete c.pagos[j.id];
+    espejoCaja(c); guardarLocal();
+    api({ action: 'setPagoCobro', cobroId: c.id, jugadorId: j.id, jugador: j.nombre, descripcion: c.descripcion, monto });
+    const m = monto, ok = m >= c.monto, st = $id('cbs-' + j.id), inp = $id('cbm-' + j.id), chk = document.querySelector('#cbr-' + CSS.escape(j.id) + ' input[type=checkbox]');
+    if (st) { st.className = 'text-[11px] font-semibold ' + (ok ? 'text-emerald-700' : m > 0 ? 'text-amber-700' : 'text-rose-600'); st.textContent = ok ? 'Pagó' : m > 0 ? 'Parcial · faltan $' + $m(c.monto - m) : 'No pagó'; }
+    if (inp) inp.value = m || ''; if (chk) chk.checked = ok; pintarResumenCobro(c);
+  }
+  window.cobroTilde = (id, jid, on) => { const c = state.cobros.find(x => x.id === id), j = state.jugadores.find(x => x.id === jid); if (c && j) aplicarPago(c, j, on ? c.monto : 0); };
+  window.cobroMonto = (id, jid, v) => { const c = state.cobros.find(x => x.id === id), j = state.jugadores.find(x => x.id === jid); if (c && j) aplicarPago(c, j, Math.max(0, Math.round(Number(String(v).replace(/[.\s$]/g, '').replace(',', '.')) || 0))); };
+  window.cobroTodos = id => { const c = state.cobros.find(x => x.id === id); if (!c || !confirm('¿Marcar a todos los jugadores como que pagaron $' + $m(c.monto) + '?')) return; state.jugadores.forEach(j => { if ((c.pagos[j.id] || 0) < c.monto) aplicarPago(c, j, c.monto); }); };
+  window.cobroBorrar = id => { const c = state.cobros.find(x => x.id === id); if (!c || !confirm('¿Eliminar el aporte «' + c.descripcion + '» y todos sus pagos? También se descuenta de la caja.')) return;
+    state.cobros = state.cobros.filter(x => x.id !== id); state.remanentes = (state.remanentes || []).filter(r => r.id !== 'cb_' + id); guardarLocal();
+    api({ action: 'eliminarCobro', id, descripcion: c.descripcion }); cerrarPanel(); toast('Aporte eliminado'); };
+  window.cobroCompartir = async id => {
+    const c = state.cobros.find(x => x.id === id); if (!c) return; const r = resumen(c), nb = j => nombreBonito(j.nombre);
+    const pag = orden().filter(j => (c.pagos[j.id] || 0) >= c.monto), par = orden().filter(j => (c.pagos[j.id] || 0) > 0 && (c.pagos[j.id] || 0) < c.monto), no = orden().filter(j => !(c.pagos[j.id] > 0));
+    let t = `🤝 *${c.descripcion.toUpperCase()} - 5DIGOS F.C.*\n$${$m(c.monto)} por jugador · ${r.pagaron} de ${r.total} pagaron\n`;
+    if (pag.length) t += `\n✅ *Pagaron:*\n${pag.map(j => '• ' + nb(j)).join('\n')}\n`;
+    if (par.length) t += `\n🟡 *Pago parcial:*\n${par.map(j => `• ${nb(j)} (faltan $${$m(c.monto - c.pagos[j.id])})`).join('\n')}\n`;
+    if (no.length) t += `\n⏳ *Falta pagar:*\n${no.map(j => '• ' + nb(j)).join('\n')}\n`; else if (!par.length) t += '\n🎉 ¡Pagaron todos!\n';
+    t += `\nRecaudado: $${$m(r.cobrado)} de $${$m(r.meta)}`;
+    try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (x) { if (x.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(t); toast('📋 Lista copiada: pegala en el grupo'); } catch (x) { toast('No se pudo copiar', true); }
+  };
+
+  // ---------- Valores de la liga ----------
+  window.abrirValoresLiga = function (inicioTemporada) {
+    const p = Object.assign({ mensual: 70000, fecha: 80000 }, state.ligaPrecios || {});
+    abrirPanel('🏟️ Valores de la liga', `
+      <p class="text-sm text-slate-600">${inicioTemporada === true ? '<b>Arrancó la temporada nueva:</b> cargá lo que cobra la liga este año. ' : ''}Estos valores se usan al registrar pagos en la pestaña <b>Liga</b> (se pueden ajustar en cada pago).</p>
+      <div class="grid grid-cols-2 gap-2"><div><label class="block text-xs font-bold text-slate-600">Mensual ($)</label><input id="vl-mensual" type="text" inputmode="numeric" value="${p.mensual}" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-base mt-1"></div>
+        <div><label class="block text-xs font-bold text-slate-600">Cada fecha ($)</label><input id="vl-fecha" type="text" inputmode="numeric" value="${p.fecha}" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-base mt-1"></div></div>
+      <p id="vl-msg" class="text-sm font-semibold text-rose-700 min-h-[1.25rem]"></p>
+      <button id="vl-go" onclick="guardarValoresLiga()" class="w-full bg-slate-800 text-white font-extrabold py-3.5 rounded-xl">Guardar</button>`);
+  };
+  window.guardarValoresLiga = async function () {
+    const num = id => Math.round(Number(String($id(id).value).replace(/[.\s$]/g, '').replace(',', '.')) || 0), mensual = num('vl-mensual'), fecha = num('vl-fecha'), msg = $id('vl-msg'), btn = $id('vl-go');
+    if (!(mensual > 0) || !(fecha > 0)) { msg.textContent = 'Poné los dos valores.'; return; }
+    if (cola()) { msg.textContent = 'Hay cambios sin enviar. Sincronizá (🔄) y probá de nuevo.'; return; }
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    const r = await enviar({ action: 'guardarPreciosLiga', mensual, fecha });
+    if (r.ok) { state.ligaPrecios = { mensual, fecha }; cerrarPanel(); await cargarDatos(true); ['liga-p-mensual', 'liga-p-fecha'].forEach(i => { const el = $id(i); if (el) delete el.dataset.tocado; }); ligaPintarPrecios(); toast('✅ Valores de la liga guardados'); return; }
+    if (r.msg === 'unauthorized') { cerrarPanel(); cerrarSesion(true, 'Tu clave ya no es válida. Ingresá de nuevo.'); return; }
     msg.textContent = r.red ? 'Sin conexión. Probá de nuevo.' : 'El servidor respondió: ' + r.msg; btn.disabled = false; btn.textContent = 'Guardar';
   };
 })();
