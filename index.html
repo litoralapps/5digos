@@ -258,7 +258,7 @@
 </style>
 <style id="look-css">
   html.rol-jugador,html.rol-jugador body{overflow:hidden!important}
-  #vista-jugador{position:fixed;inset:0;z-index:57;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#f1f5f9}
+  #vista-jugador{position:fixed;inset:0;z-index:57;overflow:hidden;background:#f1f5f9}
   header img{flex-shrink:0}
   @media(max-width:479px){header .max-w-6xl{padding-left:12px;padding-right:12px}header .gap-2{gap:6px}}
   @media(max-width:767px),(pointer:coarse) and (max-width:1100px){#toast{bottom:calc(88px + env(safe-area-inset-bottom))!important}}
@@ -424,7 +424,7 @@ function mostrarBannerInstalar(forzar) {
             <h1 class="truncate text-base font-extrabold tracking-wider uppercase leading-none">5DIGOS FÚTBOL CLUB</h1>
             <span class="text-[10px] bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded font-black tracking-wide">+30 ZONA B</span>
           </div>
-          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v26</span>
+          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v27</span>
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
@@ -1479,7 +1479,7 @@ function mostrarBannerInstalar(forzar) {
 
     let rolActual = 'admin';
     function setRol(r) { rolActual = r || 'admin'; try { localStorage.getItem('5digos_token') ? localStorage.setItem('5digos_rol', rolActual) : sessionStorage.setItem('5digos_rol', rolActual); } catch (e) {} document.body.classList.toggle('solo-lectura', rolActual === 'lectura' || rolActual === 'jugador'); document.body.classList.toggle('rol-jugador', rolActual === 'jugador'); document.documentElement.classList.toggle('rol-jugador', rolActual === 'jugador');
-      const hs = document.getElementById('hdr-sub'); if (hs) hs.innerHTML = '<b class="font-bold text-slate-200">' + (rolActual === 'lectura' || rolActual === 'jugador' ? 'Modo jugador' : 'Administrador') + '</b><span class="hidden sm:inline"> · Torneo Fútbol 7 • Complejo Club 12 · v26</span>'; }
+      const hs = document.getElementById('hdr-sub'); if (hs) hs.innerHTML = '<b class="font-bold text-slate-200">' + (rolActual === 'lectura' || rolActual === 'jugador' ? 'Modo jugador' : 'Administrador') + '</b><span class="hidden sm:inline"> · Torneo Fútbol 7 • Complejo Club 12 · v27</span>'; }
 
     // ===== Cambios sin conexión: se guardan en el teléfono y se envían apenas hay señal =====
     const COLA_KEY = '5digos_cola';
@@ -1604,6 +1604,8 @@ function mostrarBannerInstalar(forzar) {
         state.gastos = data.gastos || [];
         state.respaldo = data.respaldo || null;
         state.yoId = data.yo || null;
+        state.datosPago = data.datosPago || '';
+        if (data.rol === 'admin' && data.datosPago) { try { localStorage.setItem('5digos_datos_pago', data.datosPago); } catch (x) {} }
         state.temporadas = data.temporadas || [];
         guardarLocal();
       }
@@ -2635,11 +2637,12 @@ async function exportarExcel() {
       ${it('tarifas', '💲', 'Tarifas de cuotas', 'Inscripción y valor de cada mes')}
       ${it('respaldo', '💾', 'Respaldo automático', r ? txtResp(r) + (r.ultimo ? ' · último ' + r.ultimo : '') : 'Copia de la planilla en tu Drive')}
       ${it('temporadas', '📚', 'Temporadas anteriores', nT ? nT + (nT === 1 ? ' temporada guardada' : ' temporadas guardadas') : 'Todavía no hay ninguna')}
+      ${it('pago', '💳', 'Datos para pagar', 'Alias / CBU que ven los jugadores')}
       ${it('planilla', '📋', 'Planilla de la liga', 'Genera el Excel con el plantel, delegado, subdelegado y DT')}
       ${it('nueva', '🏁', 'Nueva temporada', 'Cierra esta y arranca todo de cero')}
     </div>`);
   };
-  window.cfgIr = k => { cerrarPanel(); ({ tarifas: abrirModalPrecios, respaldo: abrirRespaldo, temporadas: abrirTemporadas, planilla: abrirPlanilla, nueva: abrirNuevaTemporada })[k](); };
+  window.cfgIr = k => { cerrarPanel(); ({ tarifas: abrirModalPrecios, respaldo: abrirRespaldo, temporadas: abrirTemporadas, planilla: abrirPlanilla, pago: abrirDatosPago, nueva: abrirNuevaTemporada })[k](); };
 
   // ---------- Respaldo ----------
   window.abrirRespaldo = function () {
@@ -2887,35 +2890,86 @@ async function exportarExcel() {
 })();
 </script>
 <script>
-// ===== Vista del jugador: cada uno ve solo su estado de cuotas y las camisetas =====
+// ===== Vista del jugador: sus cuotas, las camisetas, el torneo y los cumpleaños =====
 (function () {
   const $m = n => Number(n || 0).toLocaleString('es-AR');
   const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let tab = 'estado';
+  const TABS = [['estado', '🏠', 'Mi estado'], ['camisetas', '👕', 'Camisetas'], ['torneo', '🏆', 'Torneo'], ['cumples', '🎂', 'Cumples']];
+  window.vjTab = t => { tab = t; const box = document.getElementById('vista-jugador'); if (box) box.innerHTML = ''; pintarVistaJugador(); const c = document.getElementById('vj-cont'); if (c) c.scrollTop = 0; };
+
+  const tarjeta = (t, h) => `<section class="bg-white border border-slate-200 rounded-2xl overflow-hidden"><h3 class="px-3.5 pt-3 pb-1 font-bold text-sm text-slate-800">${t}</h3>${h}</section>`;
+  const dato = (k, v) => `<div class="flex justify-between gap-3 text-sm py-1.5 border-b border-slate-100 last:border-0"><span class="text-slate-500">${k}</span><b class="text-slate-800 text-right break-all">${v ? e(v) : '<span class="text-rose-600 font-semibold">Falta cargar</span>'}</b></div>`;
+
+  function vEstado(j) {
+    const deuda = deudaJ(j), pagado = totalJ(j), filas = window.__filasEstado(j), cerca = listaCumples().filter(x => x.dias <= 7);
+    const cumple = cerca.length ? `<div class="rounded-xl bg-amber-50 border border-amber-300 p-3 text-sm text-amber-900">${cerca.map(x => x.dias === 0 ? `🎂 ¡Hoy cumple <b>${e(nombreBonito(x.j.nombre))}</b>!` : `🎈 <b>${e(nombreBonito(x.j.nombre))}</b> cumple ${x.dias === 1 ? 'mañana' : 'en ' + x.dias + ' días'}`).join('<br>')}</div>` : '';
+    const pago = String(state.datosPago || '').trim();
+    return cumple + `<section class="rounded-2xl p-4 ${deuda <= 0 ? 'bg-emerald-50 border border-emerald-200' : 'bg-rose-50 border border-rose-200'}">
+        <div class="text-lg font-black ${deuda <= 0 ? 'text-emerald-800' : 'text-rose-800'}">${deuda <= 0 ? '✅ ¡Estás al día!' : '⚠️ Debés $' + $m(deuda)}</div>
+        <div class="text-xs text-slate-600 mt-0.5">Total abonado en la temporada: <b>$${$m(pagado)}</b></div></section>`
+      + tarjeta('📅 Tus cuotas', `<div class="divide-y divide-slate-100">${filas.map(f => `<div class="flex items-center gap-3 px-3.5 py-2.5"><span class="w-6 text-center">${f.ic}</span><div class="flex-1 min-w-0"><div class="text-sm font-bold text-slate-800">${e(NOMBRES[f.m])}</div><div class="text-xs font-semibold ${f.cls}">${e(f.txt)}</div></div></div>`).join('')}</div>`)
+      + (pago ? tarjeta('💳 Cómo pagar', `<div class="px-3.5 pb-3 text-sm text-slate-700 whitespace-pre-line">${e(pago)}</div>`) : '')
+      + tarjeta('🪪 Tus datos', `<div class="px-3.5 pb-2.5">${dato('Fecha de nacimiento', j.nacimiento)}${dato('Obra social', j.obrasocial)}${dato('Celular', j.celular)}<p class="text-[11px] text-slate-400 pt-1.5">Se usan para la planilla de la liga. Si algo está mal o falta, avisale al tesorero.</p></div>`)
+      + `<p class="text-[11px] text-slate-400 text-center">La cuota se paga del 1 al ${VENCE_DIA} de cada mes. Si algo no coincide, avisale al tesorero.</p>`;
+  }
+  function vCamisetas(j) {
+    const d = datosLavado(), mio = d.find(x => x.j.id === j.id), tiene = d.filter(x => x.tiene), prox = proximosLavado(d), nom = x => e(x.j.nombre);
+    const quien = tiene.length ? tiene.map(x => nom(x) + (x.desde ? ` <span class="text-slate-500 font-normal">(desde el ${e(x.desde.slice(0, 5))}${x.dias !== null ? ' · ' + txtDias(x.dias) : ''})</span>` : '')).join('<br>') : 'Nadie las tiene ahora';
+    const aviso = mio && mio.tiene ? `<div class="rounded-xl bg-amber-100 border border-amber-300 p-3 text-sm text-amber-900 font-semibold">👕 Tenés las camisetas para lavar${mio.desde ? ' desde el ' + e(mio.desde.slice(0, 5)) : ''}. ¡Acordate de devolverlas!</div>`
+      : (prox[0] && prox[0].j.id === j.id ? '<div class="rounded-xl bg-indigo-100 border border-indigo-300 p-3 text-sm text-indigo-900 font-semibold">👉 Te toca a vos llevarlas la próxima vez.</div>' : '');
+    const orden = d.filter(x => !x.tiene).sort((a, b) => prox.indexOf(a) < 0 ? 1 : 0);
+    return tarjeta('👕 Camisetas', `<div class="p-3.5 pt-1.5 space-y-2.5">${aviso}
+      <div class="text-sm text-slate-800"><span class="text-slate-500">Las tiene:</span> <b>${quien}</b></div>
+      ${prox.length ? `<div class="text-sm text-slate-800"><span class="text-slate-500">Próximo turno:</span> <b>${nom(prox[0])}</b>${prox.length > 1 ? `<div class="text-xs text-slate-500">Después: ${prox.slice(1).map(nom).join(', ')}</div>` : ''}</div>` : ''}
+      ${mio ? `<div class="text-xs text-slate-500">Vos las lavaste <b>${mio.hechas}</b> ${mio.hechas === 1 ? 'vez' : 'veces'} esta temporada.</div>` : ''}</div>`)
+      + tarjeta('📋 Cuántas veces lavó cada uno', `<div class="px-3.5 pb-2.5">${d.slice().sort((a, b) => a.hechas - b.hechas || a.j.nombre.localeCompare(b.j.nombre, 'es')).map(x => `<div class="flex justify-between text-sm py-1.5 border-b border-slate-100 last:border-0 ${x.j.id === j.id ? 'font-black text-indigo-800' : 'text-slate-700'}"><span class="truncate">${nom(x)}${x.tiene ? ' 👕' : ''}</span><span class="shrink-0 text-slate-500">${x.hechas}</span></div>`).join('')}</div>`);
+  }
+  function vTorneo() {
+    return `<div class="bg-white border border-slate-200 rounded-2xl overflow-hidden"><div class="p-3 bg-slate-900 text-white flex items-center justify-between gap-2"><div><div class="font-extrabold text-sm">Torneo Fútbol 7 · +30 Zona B</div><div class="text-[11px] text-slate-400">Posiciones, fixture y goleadores</div></div>
+      <a href="https://club12lavuelta.com/futbol/zonam30b-f7" target="_blank" rel="noopener" class="shrink-0 text-[11px] font-bold px-2.5 py-1.5 bg-slate-800 text-amber-400 border border-slate-700 rounded-lg">Abrir ↗</a></div>
+      <iframe src="https://club12lavuelta.com/futbol/zonam30b-f7#fecha1" class="w-full border-0 bg-slate-100" style="height:calc(100vh - 230px);min-height:420px" loading="lazy"></iframe></div>`;
+  }
+  function vCumples(j) {
+    const l = listaCumples();
+    return tarjeta('🎂 Cumpleaños del plantel', `<div class="px-3.5 pb-2.5">` + (l.length ? l.map(x => {
+      const cuando = x.dias === 0 ? '<b class="text-rose-600">¡HOY!</b>' : x.dias === 1 ? '<b class="text-amber-600">mañana</b>' : `en ${x.dias} días`;
+      return `<div class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 last:border-0 ${x.dias <= 7 ? 'bg-amber-50/50' : ''}"><div class="min-w-0"><div class="font-bold text-sm text-slate-900 truncate">${e(nombreBonito(x.j.nombre))}${x.j.id === j.id ? ' <span class="text-xs font-semibold text-indigo-600">(vos)</span>' : ''}</div><div class="text-xs text-slate-500">${x.fecha.toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}</div></div><div class="text-xs text-slate-600 shrink-0">${cuando}</div></div>`;
+    }).join('') : '<p class="text-sm text-slate-500 py-4 text-center">Todavía no hay fechas de nacimiento cargadas.</p>') + '</div>');
+  }
+
   window.pintarVistaJugador = function () {
     const box = document.getElementById('vista-jugador'); if (!box) return;
     if (rolActual !== 'jugador') { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
     const j = (state.jugadores || []).find(x => x.id === state.yoId);
     if (!j) { box.innerHTML = '<div class="p-6 text-center text-slate-600">Cargando tus datos… <button onclick="cargarDatos()" class="underline font-bold">Reintentar</button></div>'; return; }
-    const deuda = deudaJ(j), pagado = totalJ(j), filas = window.__filasEstado(j);
-    const d = datosLavado(), mio = d.find(x => x.j.id === j.id), tiene = d.filter(x => x.tiene), prox = proximosLavado(d);
-    const nom = x => e(x.j.nombre), quien = tiene.length ? tiene.map(x => nom(x) + (x.desde ? ` <span class="text-slate-500 font-normal">(desde el ${e(x.desde.slice(0, 5))}${x.dias !== null ? ' · ' + txtDias(x.dias) : ''})</span>` : '')).join('<br>') : 'Nadie las tiene ahora';
-    const aviso = mio && mio.tiene ? `<div class="rounded-xl bg-amber-100 border border-amber-300 p-3 text-sm text-amber-900 font-semibold">👕 Tenés las camisetas para lavar${mio.desde ? ' desde el ' + e(mio.desde.slice(0, 5)) : ''}. ¡Acordate de devolverlas!</div>`
-      : (prox[0] && prox[0].j.id === j.id ? `<div class="rounded-xl bg-indigo-100 border border-indigo-300 p-3 text-sm text-indigo-900 font-semibold">👉 Te toca a vos llevarlas la próxima vez.</div>` : '');
-    box.innerHTML = `<div class="max-w-md mx-auto px-4 pt-5 pb-10 space-y-4">
-      <div class="flex items-center gap-3"><img src="icon-192.png" alt="" class="w-12 h-12 rounded-full shrink-0"><div class="min-w-0 flex-1"><div class="text-xs font-bold text-slate-500 uppercase tracking-wide">5DIGOS F.C.</div><div class="text-xl font-black text-slate-900 truncate">Hola, ${e(primerNombre(j.nombre))} 👋</div></div>
-        <button onclick="cargarDatos()" class="shrink-0 w-11 h-11 rounded-xl bg-white border border-slate-300 text-lg" aria-label="Actualizar">🔄</button>
-        <button onclick="cerrarSesion()" class="shrink-0 w-11 h-11 rounded-xl bg-white border border-slate-300 text-lg" aria-label="Salir">🚪</button></div>
-      <section class="rounded-2xl p-4 ${deuda <= 0 ? 'bg-emerald-50 border border-emerald-200' : 'bg-rose-50 border border-rose-200'}">
-        <div class="text-lg font-black ${deuda <= 0 ? 'text-emerald-800' : 'text-rose-800'}">${deuda <= 0 ? '✅ ¡Estás al día!' : '⚠️ Debés $' + $m(deuda)}</div>
-        <div class="text-xs text-slate-600 mt-0.5">Total abonado en la temporada: <b>$${$m(pagado)}</b></div></section>
-      <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden"><h3 class="px-3.5 pt-3 pb-1 font-bold text-sm text-slate-800">📅 Tus cuotas</h3>
-        <div class="divide-y divide-slate-100">${filas.map(f => `<div class="flex items-center gap-3 px-3.5 py-2.5"><span class="w-6 text-center">${f.ic}</span><div class="flex-1 min-w-0"><div class="text-sm font-bold text-slate-800">${e(NOMBRES[f.m])}</div><div class="text-xs font-semibold ${f.cls}">${e(f.txt)}</div></div></div>`).join('')}</div></section>
-      <section class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5"><h3 class="font-bold text-sm text-slate-800">👕 Camisetas</h3>${aviso}
-        <div class="text-sm text-slate-800"><span class="text-slate-500">Las tiene:</span> <b>${quien}</b></div>
-        ${prox.length ? `<div class="text-sm text-slate-800"><span class="text-slate-500">Próximo turno:</span> <b>${nom(prox[0])}</b>${prox.length > 1 ? `<div class="text-xs text-slate-500">Después: ${prox.slice(1).map(x => nom(x)).join(', ')}</div>` : ''}</div>` : ''}
-        ${mio ? `<div class="text-xs text-slate-500">Las lavaste <b>${mio.hechas}</b> ${mio.hechas === 1 ? 'vez' : 'veces'} esta temporada.</div>` : ''}</section>
-      <p class="text-[11px] text-slate-400 text-center">La cuota se paga del 1 al ${VENCE_DIA} de cada mes. Si algo no coincide, avisale al tesorero.</p></div>`;
+    if (tab === 'torneo' && box.querySelector('iframe')) return;       // no recargar el visor del torneo en cada sincronización
+    const cont = tab === 'camisetas' ? vCamisetas(j) : tab === 'torneo' ? vTorneo() : tab === 'cumples' ? vCumples(j) : vEstado(j);
+    const prev = document.getElementById('vj-cont'), top = prev ? prev.scrollTop : 0;
+    box.innerHTML = `<div class="max-w-md mx-auto h-full flex flex-col">
+      <div class="flex items-center gap-3 px-4 pt-4 pb-3 shrink-0"><img src="icon-192.png" alt="" class="w-11 h-11 rounded-full shrink-0"><div class="min-w-0 flex-1"><div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">5DIGOS F.C.</div><div class="text-lg font-black text-slate-900 truncate">Hola, ${e(primerNombre(j.nombre))} 👋</div></div>
+        <button onclick="cargarDatos()" class="shrink-0 w-10 h-10 rounded-xl bg-white border border-slate-300 text-lg" aria-label="Actualizar">🔄</button>
+        <button onclick="cerrarSesion()" class="shrink-0 w-10 h-10 rounded-xl bg-white border border-slate-300 text-lg" aria-label="Salir">🚪</button></div>
+      <div id="vj-cont" class="flex-1 overflow-y-auto px-4 pb-6 space-y-3.5">${cont}</div>
+      <nav class="shrink-0 grid grid-cols-4 bg-white border-t border-slate-200" style="padding-bottom:env(safe-area-inset-bottom)">${TABS.map(([k, ic, t]) => `<button onclick="vjTab('${k}')" class="py-2.5 text-center ${tab === k ? 'text-indigo-700 font-extrabold' : 'text-slate-500 font-semibold'}"><div class="text-xl leading-none">${ic}</div><div class="text-[11px] mt-1">${t}</div></button>`).join('')}</nav></div>`;
+    const c = document.getElementById('vj-cont'); if (c && top) c.scrollTop = top;
+  };
+
+  // ---------- Administrador: datos para pagar (los ven los jugadores) ----------
+  window.abrirDatosPago = function () {
+    abrirPanel('💳 Datos para pagar', `<p class="text-sm text-slate-600">Lo que escribas acá lo ven los jugadores en «Cómo pagar» y también se agrega a los recordatorios de WhatsApp.</p>
+      <textarea id="dp-txt" rows="4" maxlength="600" placeholder="Ej: Alias: 5digos.fc&#10;Titular: Danilo Tortul&#10;Pasar el comprobante por WhatsApp" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-base">${e(state.datosPago || '')}</textarea>
+      <p id="dp-msg" class="text-sm font-semibold text-rose-700 min-h-[1.25rem]"></p>
+      <button id="dp-go" onclick="guardarDatosPagoSrv()" class="w-full bg-slate-800 text-white font-extrabold py-3.5 rounded-xl">Guardar</button>`);
+  };
+  window.guardarDatosPagoSrv = async function () {
+    const msg = document.getElementById('dp-msg'), btn = document.getElementById('dp-go'), texto = document.getElementById('dp-txt').value.trim();
+    try { if (JSON.parse(localStorage.getItem('5digos_cola') || '[]').length) { msg.textContent = 'Hay cambios sin enviar. Sincronizá (🔄) y probá de nuevo.'; return; } } catch (x) {}
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    const r = await enviar({ action: 'guardarDatosPago', texto });
+    if (r.ok) { localStorage.setItem('5digos_datos_pago', texto); cerrarPanel(); await cargarDatos(true); toast('✅ Datos para pagar guardados'); return; }
+    msg.textContent = r.red ? 'Sin conexión. Probá de nuevo.' : 'El servidor respondió: ' + r.msg; btn.disabled = false; btn.textContent = 'Guardar';
   };
 })();
 </script>
