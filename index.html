@@ -415,12 +415,12 @@ function mostrarBannerInstalar(forzar) {
             <h1 class="truncate text-base font-extrabold tracking-wider uppercase leading-none">5DIGOS FÚTBOL CLUB</h1>
             <span class="text-[10px] bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded font-black tracking-wide">+30 ZONA B</span>
           </div>
-          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v19</span>
+          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v23</span>
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <button onclick="abrirModalPrecios()" class="p-2 bg-slate-800 hover:bg-slate-700 text-amber-400 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition border border-slate-700" title="Configurar tarifas de cuotas">
-          ⚙️ <span class="hidden sm:inline">Tarifas</span>
+        <button onclick="abrirConfiguracion()" class="solo-admin p-2 bg-slate-800 hover:bg-slate-700 text-amber-400 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition border border-slate-700" title="Configuración: tarifas, respaldo, temporadas">
+          ⚙️ <span class="hidden sm:inline">Configuración</span>
         </button>
         <button id="btn-instalar" onclick="instalarApp()" class="hidden p-2 bg-slate-800 hover:bg-slate-700 text-amber-400 rounded-lg text-xs font-semibold border border-slate-700">📲 <span class="hidden sm:inline">Instalar</span></button>
         <button onclick="cargarDatos()" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition border border-slate-700" title="Sincronizar con Google Sheets">
@@ -622,6 +622,7 @@ function mostrarBannerInstalar(forzar) {
       <div id="cam-reporte" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm no-print">
         <h3 class="font-bold text-slate-800 text-sm">📤 Reporte de camisetas para el grupo</h3>
         <p id="cam-resumen" class="text-xs text-slate-600 mt-1 mb-3"></p>
+        <button onclick="avisoCortoCamisetas()" class="w-full mb-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-extrabold text-sm px-3 py-3.5 rounded-xl">⚡ Aviso rápido al grupo: quién las tiene y quién las lleva</button>
         <div class="grid grid-cols-2 gap-2">
           <button onclick="generarImagenLavado()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm px-3 py-3 rounded-xl">🖼️ Imagen</button>
           <button onclick="copiarTextoLavado()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-3 py-3 rounded-xl">📲 Texto para WhatsApp</button>
@@ -1333,6 +1334,16 @@ function mostrarBannerInstalar(forzar) {
       try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (e) { if (e.name === 'AbortError') return; }   // abre "Compartir": se elige WhatsApp y el grupo
       try { await navigator.clipboard.writeText(t); toast('📋 Texto copiado: pegalo en el grupo'); } catch (e) { toast('No se pudo copiar', true); }
     }
+    // Mensaje cortito para el grupo: quién las tiene ahora y a quién le toca llevarlas la próxima
+    async function avisoCortoCamisetas() {
+      if (!state.jugadores.length) return toast('No hay jugadores cargados', true);
+      const d = datosLavado(), tiene = d.filter(x => x.tiene), prox = proximosLavado(d), nm = x => x.j.nombre;
+      let t = `👕 *CAMISETAS - 5DIGOS F.C.*\n`;
+      t += tiene.length ? `Las tiene: *${tiene.map(nm).join(', ')}*${tiene[0].desde ? ` (desde el ${tiene[0].desde.slice(0, 5)})` : ''}\n` : `Las tiene: nadie por ahora\n`;
+      t += prox.length ? `Las lleva la próxima: *${nm(prox[0])}*${prox.length > 1 ? `\nDespués: ${prox.slice(1).map(nm).join(', ')}` : ''}` : `Próximo turno: sin definir`;
+      try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+      try { await navigator.clipboard.writeText(t); toast('📋 Aviso copiado: pegalo en el grupo'); } catch (e) { toast('No se pudo copiar', true); }
+    }
     async function generarImagenLavado() {
       const d = datosLavado(); if (!d.length) return toast('No hay jugadores cargados', true);
       const prox = proximosLavado(d), bandH = prox.length ? 120 : 0;
@@ -1397,6 +1408,13 @@ function mostrarBannerInstalar(forzar) {
     const tcase = t => t.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
     function nombreBonito(n) { const [ap, no] = String(n).split(','); return no ? tcase(no.trim().split(' ')[0] + ' ' + ap.trim()) : tcase(String(n)); }
     function primerNombre(n) { const no = String(n).split(',')[1]; return tcase((no || n).trim().split(' ')[0]); }
+    function primerApellido(n) {
+      const ap = String(n).split(',')[1] === undefined ? '' : String(n).split(',')[0].trim(), t = ap.split(/\s+/).filter(Boolean);
+      if (!t.length) return '';
+      const part = /^(de|del|la|las|los|di|da|do|dos|van|von|san|santa|mac|mc)$/i; let r = t[0], i = 1;
+      while (part.test(t[i - 1]) && i < t.length) r += ' ' + t[i++];
+      return r;
+    }
     function proxCumple(j) {
       let m = String(j.cumple || '').match(/^(\d{2})\/(\d{2})$/), y = (String(j.nacimiento || '').match(/(\d{4})\s*$/) || [])[1];
       if (!m) { const n = String(j.nacimiento || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!n) return null; m = n; y = n[3]; }
@@ -1437,20 +1455,22 @@ function mostrarBannerInstalar(forzar) {
       const W = 1080, c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'), F = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
       const g = x.createLinearGradient(0, 0, 0, W); g.addColorStop(0, '#2a3f8f'); g.addColorStop(1, '#16214d'); x.fillStyle = g; x.fillRect(0, 0, W, W);
       let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, cols = ['#f4efe0', '#fbbf24', '#ffffff', '#818cf8', '#f472b6', '#34d399'];
-      for (let k = 0; k < 90; k++) { const px = rnd() * W, py = rnd() * W; if (py > 515 && py < 835) continue; x.save(); x.translate(px, py); x.rotate(rnd() * 6.28); x.fillStyle = cols[k % cols.length]; x.globalAlpha = .85; x.fillRect(-9, -5, 18, 10 + rnd() * 8); x.restore(); }
+      for (let k = 0; k < 90; k++) { const px = rnd() * W, py = rnd() * W; if (py > 515 && py < 1015) continue; x.save(); x.translate(px, py); x.rotate(rnd() * 6.28); x.fillStyle = cols[k % cols.length]; x.globalAlpha = .85; x.fillRect(-9, -5, 18, 10 + rnd() * 8); x.restore(); }
       x.globalAlpha = 1; x.textAlign = 'center'; x.textBaseline = 'middle';
       if (logo) { x.save(); x.beginPath(); x.arc(540, 285, 170, 0, 7); x.clip(); x.drawImage(logo, 370, 115, 340, 340); x.restore(); x.strokeStyle = '#f4efe0'; x.lineWidth = 10; x.beginPath(); x.arc(540, 285, 170, 0, 7); x.stroke(); }
       x.fillStyle = '#f4efe0'; x.font = `800 78px ${F}`; x.fillText('¡FELIZ CUMPLEAÑOS!', 540, 590);
       const nom = primerNombre(j.nombre).toUpperCase(); let fs = 150; do { x.font = `900 ${fs}px ${F}`; fs -= 6; } while (x.measureText(nom).width > 920 && fs > 50);
-      x.fillStyle = '#fbbf24'; x.fillText(nom, 540, 750);
-      x.fillStyle = '#d7dcf0'; x.font = `500 38px ${F}`; x.fillText('De parte de todo el plantel', 540, 885);
-      x.fillStyle = '#f4efe0'; x.font = `800 36px ${F}`; x.fillText('5DIGOS F.C.  ·  2023', 540, 960);
-      mostrarImagenModal(c.toDataURL('image/png'), '5DIGOS-saludo-' + nom.toLowerCase());
+      const ape = primerApellido(j.nombre).toUpperCase();
+      x.fillStyle = '#fbbf24'; x.fillText(nom, 540, ape ? 725 : 750);
+      if (ape) { let fa = 74; do { x.font = `800 ${fa}px ${F}`; fa -= 4; } while (x.measureText(ape).width > 920 && fa > 36); x.fillStyle = '#f4efe0'; x.fillText(ape, 540, 830); }
+      x.fillStyle = '#d7dcf0'; x.font = `500 38px ${F}`; x.fillText('De parte de todo el plantel', 540, ape ? 925 : 885);
+      x.fillStyle = '#f4efe0'; x.font = `800 36px ${F}`; x.fillText('5DIGOS F.C.  ·  2023', 540, ape ? 990 : 960);
+      mostrarImagenModal(c.toDataURL('image/png'), '5DIGOS-saludo-' + (nom + (ape ? '-' + ape : '')).toLowerCase().replace(/\s+/g, '-'));
     }
 
     let rolActual = 'admin';
     function setRol(r) { rolActual = r || 'admin'; try { localStorage.getItem('5digos_token') ? localStorage.setItem('5digos_rol', rolActual) : sessionStorage.setItem('5digos_rol', rolActual); } catch (e) {} document.body.classList.toggle('solo-lectura', rolActual === 'lectura');
-      const hs = document.getElementById('hdr-sub'); if (hs) hs.innerHTML = '<b class="font-bold text-slate-200">' + (rolActual === 'lectura' ? 'Modo jugador' : 'Administrador') + '</b><span class="hidden sm:inline"> · Torneo Fútbol 7 • Complejo Club 12 · v19</span>'; }
+      const hs = document.getElementById('hdr-sub'); if (hs) hs.innerHTML = '<b class="font-bold text-slate-200">' + (rolActual === 'lectura' ? 'Modo jugador' : 'Administrador') + '</b><span class="hidden sm:inline"> · Torneo Fútbol 7 • Complejo Club 12 · v23</span>'; }
 
     // ===== Cambios sin conexión: se guardan en el teléfono y se envían apenas hay señal =====
     const COLA_KEY = '5digos_cola';
@@ -1573,6 +1593,8 @@ function mostrarBannerInstalar(forzar) {
         state.remanentes = data.remanentes || [];
         state.gastosLiga = data.gastosLiga || [];
         state.gastos = data.gastos || [];
+        state.respaldo = data.respaldo || null;
+        state.temporadas = data.temporadas || [];
         guardarLocal();
       }
     }
@@ -2580,6 +2602,157 @@ async function exportarExcel() {
       body.innerHTML = `<p class="text-xs text-slate-500">Últimos ${hist.length} cambios cargados desde la app (del más nuevo al más viejo).</p><input type="search" oninput="renderHist(this.value)" placeholder="Buscar jugador o acción…" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><div id="hist-lista"></div>`;
       renderHist('');
     } catch (e) { body.innerHTML = '<p class="text-sm text-rose-700 font-semibold">No se pudo cargar el historial.</p><p class="text-xs text-slate-500">Si recién actualizaste el sistema, falta pegar el nuevo <b>codigo.gs</b> en Apps Script y publicar una nueva versión.</p>'; }
+  };
+})();
+</script>
+<script>
+// ===== Configuración (⚙️): tarifas, respaldo, temporadas anteriores, nueva temporada =====
+(function () {
+  const U = { dias: ['día', 'días'], semanas: ['semana', 'semanas'], meses: ['mes', 'meses'] };
+  const txtResp = r => !r ? '' : (!r.cant ? 'Desactivado' : 'Cada ' + (r.cant === 1 ? U[r.unidad][0] : r.cant + ' ' + U[r.unidad][1]));
+  const $ = id => document.getElementById(id);
+  const peso = n => '$' + Number(n || 0).toLocaleString('es-AR');
+  const cola = () => { try { return JSON.parse(localStorage.getItem('5digos_cola') || '[]').length; } catch (e) { return 0; } };
+
+  // ---------- Menú ----------
+  window.abrirConfiguracion = function () {
+    const r = state.respaldo, nT = (state.temporadas || []).length;
+    const it = (k, ico, t, d) => `<button onclick="cfgIr('${k}')" class="w-full text-left flex items-center gap-3 border border-slate-200 rounded-2xl p-3.5 bg-white active:bg-slate-50"><span class="text-2xl">${ico}</span><span class="min-w-0 flex-1"><span class="block font-bold text-slate-800 text-sm">${t}</span><span class="block text-xs text-slate-500">${d}</span></span><span class="text-slate-400">›</span></button>`;
+    abrirPanel('⚙️ Configuración', `<div class="space-y-2.5">
+      ${it('tarifas', '💲', 'Tarifas de cuotas', 'Inscripción y valor de cada mes')}
+      ${it('respaldo', '💾', 'Respaldo automático', r ? txtResp(r) + (r.ultimo ? ' · último ' + r.ultimo : '') : 'Copia de la planilla en tu Drive')}
+      ${it('temporadas', '📚', 'Temporadas anteriores', nT ? nT + (nT === 1 ? ' temporada guardada' : ' temporadas guardadas') : 'Todavía no hay ninguna')}
+      ${it('nueva', '🏁', 'Nueva temporada', 'Cierra esta y arranca todo de cero')}
+    </div>`);
+  };
+  window.cfgIr = k => { cerrarPanel(); ({ tarifas: abrirModalPrecios, respaldo: abrirRespaldo, temporadas: abrirTemporadas, nueva: abrirNuevaTemporada })[k](); };
+
+  // ---------- Respaldo ----------
+  window.abrirRespaldo = function () {
+    const r = state.respaldo || { cant: 1, unidad: 'dias' };
+    const pre = (c, u, t) => `<button onclick="rsPreset(${c},'${u}')" class="border border-slate-300 rounded-xl py-2 text-sm font-bold text-slate-700 bg-white">${t}</button>`;
+    abrirPanel('💾 Respaldo automático', `
+      <p class="text-sm text-slate-600">Cada tanto la app guarda una copia completa de la planilla en tu Drive (carpeta <b>Respaldos 5DIGOS F.C.</b>). Se conservan las últimas 14 copias.</p>
+      <p class="text-sm font-semibold text-slate-800">Ahora: ${txtResp(r)}.${r.ultimo ? ' <span class="font-normal text-slate-500">Último: ' + r.ultimo + '</span>' : ''}</p>
+      <div class="grid grid-cols-4 gap-2">${pre(1, 'dias', 'Diario')}${pre(1, 'semanas', 'Semanal')}${pre(15, 'dias', '15 días')}${pre(1, 'meses', 'Mensual')}</div>
+      <label class="block text-xs font-bold text-slate-600">O elegí el tiempo que quieras</label>
+      <div class="flex gap-2 items-center"><span class="text-sm text-slate-700">Cada</span>
+        <input id="rs-cant" type="number" min="1" max="365" value="${r.cant || 1}" class="w-24 border border-slate-300 rounded-xl px-3 py-3 text-base">
+        <select id="rs-unidad" class="flex-1 border border-slate-300 rounded-xl px-3 py-3 text-base bg-white"><option value="dias">días</option><option value="semanas">semanas</option><option value="meses">meses</option></select></div>
+      <label class="flex items-center gap-2 text-sm text-slate-700"><input id="rs-ahora" type="checkbox" class="w-4 h-4"> Hacer una copia ahora mismo</label>
+      <p id="rs-msg" class="text-sm font-semibold text-rose-700 min-h-[1.25rem]"></p>
+      <button id="rs-guardar" onclick="rsGuardar(false)" class="w-full bg-slate-800 text-white font-extrabold py-3.5 rounded-xl">Guardar</button>
+      <button onclick="rsGuardar(true)" class="w-full border border-slate-300 bg-white text-slate-600 font-bold text-sm py-2.5 rounded-xl">Desactivar el respaldo automático</button>`);
+    $('rs-unidad').value = r.unidad || 'dias';
+  };
+  window.rsPreset = (c, u) => { $('rs-cant').value = c; $('rs-unidad').value = u; };
+  window.rsGuardar = async function (apagar) {
+    const msg = $('rs-msg'), btn = $('rs-guardar');
+    const cant = apagar ? 0 : Math.floor(Number($('rs-cant').value)), unidad = $('rs-unidad').value;
+    if (!apagar && !(cant >= 1 && cant <= 365)) { msg.textContent = 'Poné un número entre 1 y 365.'; return; }
+    if (cola()) { msg.textContent = 'Hay cambios sin enviar. Sincronizá (🔄) y probá de nuevo.'; return; }
+    const ahora = !apagar && $('rs-ahora').checked;
+    btn.disabled = true; btn.textContent = ahora ? 'Guardando y haciendo la copia…' : 'Guardando…'; msg.textContent = '';
+    const r = await enviar({ action: 'configurarRespaldo', cant, unidad, ahora });
+    if (r.ok) { cerrarPanel(); await cargarDatos(true); toast(apagar ? 'Respaldo automático desactivado' : '✅ Respaldo guardado: ' + txtResp({ cant, unidad }).toLowerCase()); return; }
+    if (r.msg === 'unauthorized') { cerrarPanel(); cerrarSesion(true, 'Tu clave ya no es válida. Ingresá de nuevo.'); return; }
+    msg.textContent = r.red ? 'Sin conexión. Probá de nuevo.' : 'El servidor respondió: ' + r.msg;
+    btn.disabled = false; btn.textContent = 'Guardar';
+  };
+
+  // ---------- Cuentas de la temporada (mismas cuentas que el tablero) ----------
+  function resumenActual() {
+    let cuotas = 0; state.jugadores.forEach(j => { cuotas += totalJ(j); });
+    const extras = (state.remanentes || []).reduce((a, r) => a + Number(r.monto || 0), 0) - gastosOrigen('extras');
+    const egresos = (state.gastosLiga || []).reduce((a, g) => a + Number(g.pagado || 0), 0) + gastosOrigen('fondo');
+    return { cuotas, extras, egresos, saldo: cuotas + extras - egresos };
+  }
+  function armarArchivo(nombre, resumen) {
+    return {
+      nombre, resumen, precios: state.precios,
+      jugadores: state.jugadores.map(j => ({ nombre: j.nombre, pagado: totalJ(j), debe: debesHasta(j, 4).reduce((a, x) => a + x, 0), marcas: [0, 1, 2, 3, 4].map(m => j[KEYS[m]] ? 'p' : (Number((j.parciales || [])[m] || 0) > 0 ? 'x' : (sinDeuda(j, m) ? 's' : '-'))) })),
+      camisetas: (state.camisetas || []).map(c => ({ fecha: c.fecha, jugador: c.jugador, estado: c.estado })),
+      remanentes: (state.remanentes || []).map(r => ({ fecha: r.fecha, detalle: r.detalle, monto: r.monto })),
+      gastos: (state.gastos || []).map(g => ({ fecha: g.fecha, detalle: g.detalle, monto: g.monto, origen: g.origen })),
+      gastosLiga: (state.gastosLiga || []).map(g => ({ fecha: g.fecha, concepto: g.concepto, costo: g.costo, pagado: g.pagado }))
+    };
+  }
+
+  // ---------- Nueva temporada ----------
+  const CONF = 'NUEVA TEMPORADA';
+  const pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+  window.abrirNuevaTemporada = function () {
+    const n = state.jugadores.length, cam = (state.camisetas || []).length, ex = (state.remanentes || []).length, ga = (state.gastos || []).length, li = (state.gastosLiga || []).length;
+    const hoy = new Date(), anio = hoy.getMonth() <= 7 ? hoy.getFullYear() - 1 : hoy.getFullYear(), rs = resumenActual();
+    const camLav = (state.camisetas || []).filter(c => String(c.estado || '').toLowerCase().includes('lavado')).length;
+    const aviso = corte() > 0 ? `<div class="rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-900">⚠️ <b>Ojo con la fecha:</b> hoy la app ya considera vencidos los meses hasta <b>${NOMBRES[corte()]}</b>. Si arrancás ahora, todos van a figurar con deuda hasta que cambie el año (1 de enero). Lo ideal es hacerlo <b>desde el 1 de enero</b>.</div>` : '';
+    const saldoTxt = rs.saldo > 0 ? `<div class="rounded-xl bg-emerald-50 border border-emerald-300 p-3 text-sm text-emerald-900">💰 <b>Saldo a favor que pasa a la nueva temporada: ${peso(rs.saldo)}</b><br><span class="text-xs">Queda cargado como ingreso extra («Saldo a favor de …»), en Remanentes y Extras.</span></div>`
+      : `<div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600">No hay saldo a favor para pasar (saldo de caja: ${peso(rs.saldo)}). Igual queda todo registrado en Temporadas anteriores.</div>`;
+    const op = (v, chk, t, d) => `<label class="flex gap-2 items-start border border-slate-200 rounded-xl p-3 cursor-pointer"><input type="radio" name="nt-plantel" value="${v}" ${chk ? 'checked' : ''} class="mt-1 w-4 h-4"><span class="text-sm text-slate-700"><b>${t}</b> ${d}</span></label>`;
+    abrirPanel('🏁 Nueva temporada', `
+      <div class="rounded-xl bg-rose-50 border border-rose-200 p-3 text-sm text-rose-900"><b>¿Querés iniciar la nueva temporada y limpiar todos los campos?</b><br>Esta temporada queda guardada en <b>📚 Temporadas anteriores</b> y además se hace una copia completa de la planilla en tu Drive.</div>
+      ${aviso}${saldoTxt}
+      <label class="block text-xs font-bold text-slate-600">Nombre con el que se guarda la temporada que cierra</label>
+      <input id="nt-nombre" type="text" maxlength="60" value="Temporada ${anio}" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-base">
+      <p class="text-sm text-slate-700"><b>Se vacía:</b> inscripción y cuotas, pagos parciales, notas y marcas «sin deuda» (${pl(n, 'jugador', 'jugadores')}), ${pl(cam, 'registro', 'registros')} de camisetas, ${pl(ex, 'ingreso extra', 'ingresos extras')}, ${pl(ga, 'gasto extra', 'gastos extras')} y ${pl(li, 'pago', 'pagos')} a la Liga.</p>
+      <p class="text-sm text-slate-700"><b>Se conserva:</b> las tarifas, el historial de cambios, el saldo a favor y${camLav ? ` las ${pl(camLav, 'camiseta', 'camisetas')} que siguen en lavado (para saber quién las tiene)` : ' las camisetas que estén en lavado'}.</p>
+      <div class="space-y-2">${op(1, true, 'Conservar el plantel', '(nombres, DNI, celular, cumpleaños). Todos arrancan sin pagos. <i>Recomendado.</i>')}${op(0, false, 'Borrar también a los jugadores', 'y cargarlos de nuevo.')}</div>
+      <button onclick="typeof exportarExcel==='function'&&exportarExcel()" class="w-full border border-slate-300 bg-white text-slate-700 font-bold text-sm py-2.5 rounded-xl">💾 Descargar Excel de esta temporada (opcional)</button>
+      <label class="block text-xs font-bold text-slate-600">Para confirmar, escribí <span class="text-rose-700">${CONF}</span></label>
+      <input id="nt-conf" type="text" autocomplete="off" autocapitalize="characters" oninput="ntValidar()" placeholder="${CONF}" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-base tracking-wide uppercase">
+      <p id="nt-msg" class="text-sm font-semibold text-rose-700 min-h-[1.25rem]"></p>
+      <button id="nt-go" disabled onclick="ntEjecutar()" class="w-full bg-rose-600 text-white font-extrabold py-3.5 rounded-xl disabled:opacity-40">🏁 Sí, iniciar la nueva temporada</button>
+      <button onclick="cerrarPanel()" class="w-full border border-slate-300 bg-white text-slate-600 font-bold text-sm py-2.5 rounded-xl">No, volver</button>`);
+  };
+  window.ntValidar = () => { $('nt-go').disabled = $('nt-conf').value.trim().toUpperCase() !== CONF; };
+  window.ntEjecutar = async function () {
+    const msg = $('nt-msg'), btn = $('nt-go');
+    if ($('nt-conf').value.trim().toUpperCase() !== CONF) return;
+    const nombre = ($('nt-nombre').value || '').trim() || 'Temporada', conservar = document.querySelector('input[name="nt-plantel"]:checked').value === '1';
+    const pend = cola();
+    if (pend) { msg.textContent = `Hay ${pend} cambio(s) sin enviar. Sincronizá primero (🔄) y volvé a intentar.`; return; }
+    btn.disabled = true; btn.textContent = 'Guardando copia y vaciando… no cierres la app'; msg.className = 'text-sm font-semibold text-slate-600 min-h-[1.25rem]'; msg.textContent = 'Puede tardar unos segundos.';
+    await cargarDatos(true);                       // datos al día antes de archivar
+    const rs = resumenActual(), saldoFavor = rs.saldo > 0 ? rs.saldo : 0;
+    const r = await enviar({ action: 'nuevaTemporada', confirmacion: CONF, conservarPlantel: conservar, nombre, saldoFavor, snapshot: armarArchivo(nombre, rs) });   // directo, sin cola
+    if (r.ok) {
+      ['5digos_avisados', '5digos_cumple_oculto'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      cerrarPanel(); await cargarDatos(true); toast('✅ Nueva temporada lista' + (saldoFavor ? ' · pasó ' + peso(saldoFavor) + ' a favor' : ''));
+      return;
+    }
+    if (r.msg === 'unauthorized') { cerrarPanel(); cerrarSesion(true, 'Tu clave ya no es válida. Ingresá de nuevo.'); return; }
+    msg.className = 'text-sm font-semibold text-rose-700 min-h-[1.25rem]';
+    msg.textContent = r.red ? 'No se pudo confirmar la conexión. Tocá 🔄 Sincronizar para ver si ya se hizo antes de reintentar.' : 'El servidor respondió: ' + r.msg + '. Tocá 🔄 Sincronizar para ver el estado actual.';
+    btn.textContent = '🏁 Sí, iniciar la nueva temporada'; ntValidar();
+  };
+
+  // ---------- Temporadas anteriores ----------
+  window.abrirTemporadas = function () {
+    const l = state.temporadas || [];
+    const tar = t => { const r = t.resumen || {}; return `<button onclick="verTemporada('${esc(t.id)}')" class="w-full text-left border border-slate-200 rounded-2xl p-3.5 bg-white active:bg-slate-50 flex items-center gap-3"><span class="text-2xl">📘</span><span class="min-w-0 flex-1"><span class="block font-bold text-slate-800 text-sm truncate">${esc(t.nombre)}</span><span class="block text-xs text-slate-500">Cerrada el ${esc(t.cierre)} · cuotas ${peso(r.cuotas)} · saldo ${peso(r.saldo)}</span></span><span class="text-slate-400">›</span></button>`; };
+    abrirPanel('📚 Temporadas anteriores', l.length ? `<div class="space-y-2.5">${l.map(tar).join('')}</div>` : '<p class="text-sm text-slate-600">Todavía no hay temporadas guardadas. Cuando uses <b>🏁 Nueva temporada</b>, la que cierra queda guardada acá para consultarla cuando quieras.</p>');
+  };
+  window.verTemporada = async function (id) {
+    abrirPanel('📘 Temporada', '<p class="text-sm text-slate-500">Cargando…</p>');
+    let d;
+    try { const res = await fetch(`${API_URL}?temporada=${encodeURIComponent(id)}&token=${encodeURIComponent(API_TOKEN)}`); const j = await res.json(); if (j.error) throw new Error(j.error); d = j.temporada; }
+    catch (e) { abrirPanel('📘 Temporada', `<p class="text-sm text-rose-700">No se pudo cargar (${esc(e.message || 'sin conexión')}).</p><button onclick="abrirTemporadas()" class="w-full border border-slate-300 rounded-xl py-2.5 font-bold text-sm">← Volver</button>`); return; }
+    const r = d.resumen || {}, tile = (t, v, c) => `<div class="rounded-xl border border-slate-200 p-2.5"><div class="text-[11px] text-slate-500">${t}</div><div class="font-black ${c || 'text-slate-800'}">${peso(v)}</div></div>`;
+    const lista = (arr, f) => arr && arr.length ? arr.map(f).join('') : '<div class="text-xs text-slate-400">Sin registros.</div>';
+    const fila = (a, b) => `<div class="flex justify-between gap-2 text-xs py-1 border-b border-slate-100"><span class="min-w-0 truncate">${a}</span><span class="font-semibold shrink-0">${b}</span></div>`;
+    const MARCA = { p: '✓', x: '½', s: '○', '-': '·' }, NM = ['I', 'S', 'O', 'N', 'D'];
+    const jug = (d.jugadores || []).slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+    abrirPanel('📘 ' + esc(d.nombre || 'Temporada'), `
+      <p class="text-xs text-slate-500">Cerrada el ${esc(d.cierre || '')} · solo lectura</p>
+      <div class="grid grid-cols-2 gap-2">${tile('Cuotas cobradas', r.cuotas)}${tile('Extras (neto)', r.extras)}${tile('Egresos', r.egresos)}${tile('Saldo al cierre', r.saldo, r.saldo >= 0 ? 'text-emerald-700' : 'text-rose-700')}</div>
+      <h4 class="font-bold text-sm text-slate-800">Jugadores (${jug.length})</h4>
+      <div class="text-[11px] text-slate-400">${NM.join(' ')} · ✓ pagó · ½ parcial · ○ sin deuda · · no pagó</div>
+      <div>${lista(jug, j => fila(`${esc(j.nombre)} <span class="text-slate-400 tracking-widest">${(j.marcas || []).map(m => MARCA[m] || '·').join(' ')}</span>`, peso(j.pagado) + (j.debe > 0 ? ` <span class="text-rose-600">(debía ${peso(j.debe)})</span>` : '')))}</div>
+      <h4 class="font-bold text-sm text-slate-800">Ingresos extras</h4>${lista(d.remanentes, x => fila(esc(x.detalle) + ' · ' + esc(x.fecha), peso(x.monto)))}
+      <h4 class="font-bold text-sm text-slate-800">Gastos extras</h4>${lista(d.gastos, x => fila(esc(x.detalle) + ' · ' + esc(x.fecha), peso(x.monto)))}
+      <h4 class="font-bold text-sm text-slate-800">Pagos a la Liga</h4>${lista(d.gastosLiga, x => fila(esc(x.concepto), peso(x.pagado) + ' de ' + peso(x.costo)))}
+      <p class="text-xs text-slate-500">👕 ${(d.camisetas || []).length} registros de camisetas.</p>
+      <button onclick="abrirTemporadas()" class="w-full border border-slate-300 bg-white text-slate-700 font-bold text-sm py-2.5 rounded-xl">← Volver a la lista</button>`);
   };
 })();
 </script>
