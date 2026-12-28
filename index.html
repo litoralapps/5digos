@@ -415,7 +415,7 @@ function mostrarBannerInstalar(forzar) {
             <h1 class="truncate text-base font-extrabold tracking-wider uppercase leading-none">5DIGOS FÚTBOL CLUB</h1>
             <span class="text-[10px] bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded font-black tracking-wide">+30 ZONA B</span>
           </div>
-          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v23</span>
+          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v24</span>
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
@@ -1134,7 +1134,7 @@ function mostrarBannerInstalar(forzar) {
 
   <script>
     // ESTA ES LA URL DE TU SCRIPT ACTUAL. NO LA CAMBIES SALVO QUE GENERES UNA NUEVA WEB APP.
-    const API_URL = "https://script.google.com/macros/s/AKfycbwfd1STLa5o7sRuvSH4DqO5cpIBxcNBAVkaTOZ4a-R0BVge3xodLeyGK2XcIn1-dMNtBw/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbzS8IPSyFqguAXh26cpsn15342Pf4vfh2SNJ6EGLxX6GutwnKe_FxLAhZLmau2-SmIK3g/exec";
     let API_TOKEN = guardado('5digos_token');
 
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -1470,7 +1470,7 @@ function mostrarBannerInstalar(forzar) {
 
     let rolActual = 'admin';
     function setRol(r) { rolActual = r || 'admin'; try { localStorage.getItem('5digos_token') ? localStorage.setItem('5digos_rol', rolActual) : sessionStorage.setItem('5digos_rol', rolActual); } catch (e) {} document.body.classList.toggle('solo-lectura', rolActual === 'lectura');
-      const hs = document.getElementById('hdr-sub'); if (hs) hs.innerHTML = '<b class="font-bold text-slate-200">' + (rolActual === 'lectura' ? 'Modo jugador' : 'Administrador') + '</b><span class="hidden sm:inline"> · Torneo Fútbol 7 • Complejo Club 12 · v23</span>'; }
+      const hs = document.getElementById('hdr-sub'); if (hs) hs.innerHTML = '<b class="font-bold text-slate-200">' + (rolActual === 'lectura' ? 'Modo jugador' : 'Administrador') + '</b><span class="hidden sm:inline"> · Torneo Fútbol 7 • Complejo Club 12 · v24</span>'; }
 
     // ===== Cambios sin conexión: se guardan en el teléfono y se envían apenas hay señal =====
     const COLA_KEY = '5digos_cola';
