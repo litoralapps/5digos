@@ -257,6 +257,8 @@
   @media(min-width:768px){#inst-sheet{left:auto;right:20px;bottom:20px;margin:0}}
 </style>
 <style id="look-css">
+  html.rol-jugador,html.rol-jugador body{overflow:hidden!important}
+  #vista-jugador{position:fixed;inset:0;z-index:57;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#f1f5f9}
   header img{flex-shrink:0}
   @media(max-width:479px){header .max-w-6xl{padding-left:12px;padding-right:12px}header .gap-2{gap:6px}}
   @media(max-width:767px),(pointer:coarse) and (max-width:1100px){#toast{bottom:calc(88px + env(safe-area-inset-bottom))!important}}
@@ -273,8 +275,8 @@
 
       <div id="lg-paso1">
         <p class="lg-q">¿Cómo querés ingresar?</p>
-        <button type="button" class="lg-rol" onclick="loginElegir('lectura')">
-          <span class="lg-ico">👤</span><span><b>Soy jugador</b><small>Ver cuotas, camisetas y el torneo</small></span><span class="lg-flecha">›</span>
+        <button type="button" class="lg-rol" onclick="loginElegir('jugador')">
+          <span class="lg-ico">👤</span><span><b>Soy jugador</b><small>Entrá con tu DNI y mirá tus cuotas y las camisetas</small></span><span class="lg-flecha">›</span>
         </button>
         <button type="button" class="lg-rol" onclick="loginElegir('admin')">
           <span class="lg-ico">🔐</span><span><b>Administrador</b><small>Tesorería: cargar pagos y gestionar todo</small></span><span class="lg-flecha">›</span>
@@ -284,7 +286,7 @@
       <form id="lg-paso2" hidden onsubmit="loginEnviar(event)">
         <button type="button" class="lg-volver" onclick="loginVolver()">← Cambiar tipo de acceso</button>
         <div class="lg-chip"><span class="lg-ico" id="lg-chip-ico">👤</span><span><b id="lg-chip-t">Jugador</b><small id="lg-chip-s"></small></span></div>
-        <label class="lg-l" for="lg-clave">Clave</label>
+        <label class="lg-l" for="lg-clave" id="lg-label">Clave</label>
         <div class="lg-campo">
           <input id="lg-clave" type="password" placeholder="Escribí tu clave" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
           <button type="button" class="lg-ojo" id="lg-ojo" aria-label="Mostrar la clave" onclick="loginOjo()">👁</button>
@@ -296,16 +298,17 @@
 
       <div class="lg-inst" id="lg-inst" hidden></div>
     </div>
-    <p class="lg-pie">¿No tenés la clave? Pedísela al tesorero.</p>
+    <p class="lg-pie" id="lg-pie">¿No tenés la clave? Pedísela al tesorero.</p>
   </div>
 </div>
+<div id="vista-jugador" class="no-print" hidden></div>
 <script>
 // ===== Ingreso con dos tipos de acceso (administrador / jugador) =====
 const LG_ROLES = {
   admin:   { ico: '🔐', t: 'Administrador', s: 'Puede cargar pagos y editar todo' },
-  lectura: { ico: '👤', t: 'Jugador',       s: 'Solo puede ver la información' }
+  jugador: { ico: '👤', t: 'Jugador',       s: 'Entrás con tu número de documento' }
 };
-let lgRol = 'lectura', instalarEvt = null;
+let lgRol = 'jugador', instalarEvt = null;
 function guardado(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
 function borrarGuardado(ks) { ks.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} try { sessionStorage.removeItem(k); } catch (e) {} }); }
 const lgEl = id => document.getElementById(id);
@@ -322,6 +325,10 @@ function loginElegir(rol) {
   lgEl('lg-chip-ico').textContent = r.ico; lgEl('lg-chip-t').textContent = r.t; lgEl('lg-chip-s').textContent = r.s;
   lgEl('lg-paso1').hidden = true; lgEl('lg-paso2').hidden = false; lgError('');
   lgEl('lg-clave').value = ''; lgEl('lg-clave').type = 'password';
+  const jug = rol === 'jugador', c = lgEl('lg-clave');
+  lgEl('lg-label').textContent = jug ? 'Tu número de documento (DNI)' : 'Clave'; c.placeholder = jug ? 'Ej: 35123456 (sin puntos)' : 'Escribí tu clave';
+  c.inputMode = jug ? 'numeric' : 'text'; c.autocomplete = jug ? 'off' : 'current-password';
+  lgEl('lg-pie').textContent = jug ? 'Si no podés entrar, avisale al tesorero: puede que falte tu DNI en tu ficha.' : '¿No tenés la clave? Pedísela al tesorero.';
   setTimeout(() => lgEl('lg-clave').focus(), 60);
 }
 function loginVolver() { lgEl('lg-paso1').hidden = false; lgEl('lg-paso2').hidden = true; lgError(''); }
@@ -331,15 +338,17 @@ function loginOjo() {
 }
 async function loginEnviar(ev) {
   ev.preventDefault();
-  const clave = lgEl('lg-clave').value.trim();
-  if (!clave) { lgError('Escribí la clave para ingresar.'); lgEl('lg-clave').focus(); return; }
+  const crudo = lgEl('lg-clave').value.trim(), jug = lgRol === 'jugador', clave = jug ? crudo.replace(/\D+/g, '') : crudo;
+  if (!clave) { lgError(jug ? 'Escribí tu número de documento.' : 'Escribí la clave para ingresar.'); lgEl('lg-clave').focus(); return; }
+  if (jug && clave.length < 6) { lgError('El documento tiene que tener al menos 6 números.'); lgEl('lg-clave').focus(); return; }
   const btn = lgEl('lg-entrar'); btn.disabled = true; btn.textContent = 'Verificando…'; lgError('');
   try {
     const res = await fetch(API_URL + '?datos=json&token=' + encodeURIComponent(clave));
     const data = await res.json();
-    if (data.error === 'unauthorized') lgError('Clave incorrecta. Revisala e intentá de nuevo.');
+    if (data.error === 'unauthorized') lgError(jug ? 'No encontramos ese documento en el plantel. Revisalo o pedile al tesorero que lo cargue en tu ficha.' : 'Clave incorrecta. Revisala e intentá de nuevo.');
+    else if (data.error === 'bloqueado') lgError('Hubo demasiados intentos fallidos. Esperá unos minutos y probá de nuevo.');
     else if (data.error) lgError('El servidor respondió: ' + data.error);
-    else if (data.rol !== lgRol) lgError(lgRol === 'admin' ? 'Esa clave es de jugador, no de administrador.' : 'Esa es la clave de administrador. Volvé y elegí «Administrador».');
+    else if (data.rol !== lgRol) lgError(lgRol === 'admin' ? 'Esa clave no es de administrador.' : 'Ese dato no corresponde a un jugador. Volvé y elegí «Administrador» si sos el tesorero.');
     else {
       const recordar = lgEl('lg-recordar').checked, st = recordar ? localStorage : sessionStorage;
       try { borrarGuardado(['5digos_token', '5digos_rol']); st.setItem('5digos_token', clave); st.setItem('5digos_rol', data.rol); } catch (e) {}
@@ -415,7 +424,7 @@ function mostrarBannerInstalar(forzar) {
             <h1 class="truncate text-base font-extrabold tracking-wider uppercase leading-none">5DIGOS FÚTBOL CLUB</h1>
             <span class="text-[10px] bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded font-black tracking-wide">+30 ZONA B</span>
           </div>
-          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v25</span>
+          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v26</span>
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
@@ -1469,8 +1478,8 @@ function mostrarBannerInstalar(forzar) {
     }
 
     let rolActual = 'admin';
-    function setRol(r) { rolActual = r || 'admin'; try { localStorage.getItem('5digos_token') ? localStorage.setItem('5digos_rol', rolActual) : sessionStorage.setItem('5digos_rol', rolActual); } catch (e) {} document.body.classList.toggle('solo-lectura', rolActual === 'lectura');
-      const hs = document.getElementById('hdr-sub'); if (hs) hs.innerHTML = '<b class="font-bold text-slate-200">' + (rolActual === 'lectura' ? 'Modo jugador' : 'Administrador') + '</b><span class="hidden sm:inline"> · Torneo Fútbol 7 • Complejo Club 12 · v25</span>'; }
+    function setRol(r) { rolActual = r || 'admin'; try { localStorage.getItem('5digos_token') ? localStorage.setItem('5digos_rol', rolActual) : sessionStorage.setItem('5digos_rol', rolActual); } catch (e) {} document.body.classList.toggle('solo-lectura', rolActual === 'lectura' || rolActual === 'jugador'); document.body.classList.toggle('rol-jugador', rolActual === 'jugador'); document.documentElement.classList.toggle('rol-jugador', rolActual === 'jugador');
+      const hs = document.getElementById('hdr-sub'); if (hs) hs.innerHTML = '<b class="font-bold text-slate-200">' + (rolActual === 'lectura' || rolActual === 'jugador' ? 'Modo jugador' : 'Administrador') + '</b><span class="hidden sm:inline"> · Torneo Fútbol 7 • Complejo Club 12 · v26</span>'; }
 
     // ===== Cambios sin conexión: se guardan en el teléfono y se envían apenas hay señal =====
     const COLA_KEY = '5digos_cola';
@@ -1594,6 +1603,7 @@ function mostrarBannerInstalar(forzar) {
         state.gastosLiga = data.gastosLiga || [];
         state.gastos = data.gastos || [];
         state.respaldo = data.respaldo || null;
+        state.yoId = data.yo || null;
         state.temporadas = data.temporadas || [];
         guardarLocal();
       }
@@ -1611,6 +1621,7 @@ function mostrarBannerInstalar(forzar) {
       renderReporteMensual();
       renderGastos();
       renderCumples();
+      if (typeof pintarVistaJugador === 'function') pintarVistaJugador();
       poblarSelectores();
     }
 
@@ -2456,6 +2467,8 @@ async function exportarExcel() {
     });
   }
 
+  window.__filasEstado = filasEstado;
+
   // ===== 1) Recordatorios por WhatsApp =====
   function celWA(j) {            // número listo para wa.me (549 + código de área + número), o '' si no se puede armar
     let d = String(j.celular || '').replace(/\D/g, '');
@@ -2870,6 +2883,39 @@ async function exportarExcel() {
       const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
       cerrarPanel(); toast('📋 Planilla descargada: ' + nombre);
     } catch (e) { msg.textContent = 'No se pudo armar la planilla: ' + (e.message || e); btn.disabled = false; btn.textContent = '📥 Generar planilla (Excel)'; }
+  };
+})();
+</script>
+<script>
+// ===== Vista del jugador: cada uno ve solo su estado de cuotas y las camisetas =====
+(function () {
+  const $m = n => Number(n || 0).toLocaleString('es-AR');
+  const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  window.pintarVistaJugador = function () {
+    const box = document.getElementById('vista-jugador'); if (!box) return;
+    if (rolActual !== 'jugador') { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    const j = (state.jugadores || []).find(x => x.id === state.yoId);
+    if (!j) { box.innerHTML = '<div class="p-6 text-center text-slate-600">Cargando tus datos… <button onclick="cargarDatos()" class="underline font-bold">Reintentar</button></div>'; return; }
+    const deuda = deudaJ(j), pagado = totalJ(j), filas = window.__filasEstado(j);
+    const d = datosLavado(), mio = d.find(x => x.j.id === j.id), tiene = d.filter(x => x.tiene), prox = proximosLavado(d);
+    const nom = x => e(x.j.nombre), quien = tiene.length ? tiene.map(x => nom(x) + (x.desde ? ` <span class="text-slate-500 font-normal">(desde el ${e(x.desde.slice(0, 5))}${x.dias !== null ? ' · ' + txtDias(x.dias) : ''})</span>` : '')).join('<br>') : 'Nadie las tiene ahora';
+    const aviso = mio && mio.tiene ? `<div class="rounded-xl bg-amber-100 border border-amber-300 p-3 text-sm text-amber-900 font-semibold">👕 Tenés las camisetas para lavar${mio.desde ? ' desde el ' + e(mio.desde.slice(0, 5)) : ''}. ¡Acordate de devolverlas!</div>`
+      : (prox[0] && prox[0].j.id === j.id ? `<div class="rounded-xl bg-indigo-100 border border-indigo-300 p-3 text-sm text-indigo-900 font-semibold">👉 Te toca a vos llevarlas la próxima vez.</div>` : '');
+    box.innerHTML = `<div class="max-w-md mx-auto px-4 pt-5 pb-10 space-y-4">
+      <div class="flex items-center gap-3"><img src="icon-192.png" alt="" class="w-12 h-12 rounded-full shrink-0"><div class="min-w-0 flex-1"><div class="text-xs font-bold text-slate-500 uppercase tracking-wide">5DIGOS F.C.</div><div class="text-xl font-black text-slate-900 truncate">Hola, ${e(primerNombre(j.nombre))} 👋</div></div>
+        <button onclick="cargarDatos()" class="shrink-0 w-11 h-11 rounded-xl bg-white border border-slate-300 text-lg" aria-label="Actualizar">🔄</button>
+        <button onclick="cerrarSesion()" class="shrink-0 w-11 h-11 rounded-xl bg-white border border-slate-300 text-lg" aria-label="Salir">🚪</button></div>
+      <section class="rounded-2xl p-4 ${deuda <= 0 ? 'bg-emerald-50 border border-emerald-200' : 'bg-rose-50 border border-rose-200'}">
+        <div class="text-lg font-black ${deuda <= 0 ? 'text-emerald-800' : 'text-rose-800'}">${deuda <= 0 ? '✅ ¡Estás al día!' : '⚠️ Debés $' + $m(deuda)}</div>
+        <div class="text-xs text-slate-600 mt-0.5">Total abonado en la temporada: <b>$${$m(pagado)}</b></div></section>
+      <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden"><h3 class="px-3.5 pt-3 pb-1 font-bold text-sm text-slate-800">📅 Tus cuotas</h3>
+        <div class="divide-y divide-slate-100">${filas.map(f => `<div class="flex items-center gap-3 px-3.5 py-2.5"><span class="w-6 text-center">${f.ic}</span><div class="flex-1 min-w-0"><div class="text-sm font-bold text-slate-800">${e(NOMBRES[f.m])}</div><div class="text-xs font-semibold ${f.cls}">${e(f.txt)}</div></div></div>`).join('')}</div></section>
+      <section class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5"><h3 class="font-bold text-sm text-slate-800">👕 Camisetas</h3>${aviso}
+        <div class="text-sm text-slate-800"><span class="text-slate-500">Las tiene:</span> <b>${quien}</b></div>
+        ${prox.length ? `<div class="text-sm text-slate-800"><span class="text-slate-500">Próximo turno:</span> <b>${nom(prox[0])}</b>${prox.length > 1 ? `<div class="text-xs text-slate-500">Después: ${prox.slice(1).map(x => nom(x)).join(', ')}</div>` : ''}</div>` : ''}
+        ${mio ? `<div class="text-xs text-slate-500">Las lavaste <b>${mio.hechas}</b> ${mio.hechas === 1 ? 'vez' : 'veces'} esta temporada.</div>` : ''}</section>
+      <p class="text-[11px] text-slate-400 text-center">La cuota se paga del 1 al ${VENCE_DIA} de cada mes. Si algo no coincide, avisale al tesorero.</p></div>`;
   };
 })();
 </script>
