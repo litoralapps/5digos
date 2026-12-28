@@ -424,7 +424,7 @@ function mostrarBannerInstalar(forzar) {
             <h1 class="truncate text-base font-extrabold tracking-wider uppercase leading-none">5DIGOS FÚTBOL CLUB</h1>
             <span class="text-[10px] bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded font-black tracking-wide">+30 ZONA B</span>
           </div>
-          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v29</span>
+          <span id="hdr-sub" class="text-xs text-slate-400 font-medium">Torneo Fútbol 7 • Complejo Club 12 · v30</span>
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
@@ -786,15 +786,10 @@ function mostrarBannerInstalar(forzar) {
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/60">
-              <label class="flex items-center gap-2.5 cursor-pointer"><input id="liga-mensual" type="checkbox" onchange="ligaCalc()" class="w-5 h-5"><span class="font-bold text-sm text-slate-800">Mensual</span></label>
-              <div class="flex items-center gap-2 mt-2"><span class="text-xs text-slate-500">Valor $</span><input id="liga-p-mensual" type="text" inputmode="numeric" oninput="ligaCalc(true)" class="w-28 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-sm font-semibold"></div>
-            </div>
-            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/60">
-              <label class="flex items-center gap-2.5 cursor-pointer"><input id="liga-fechas" type="checkbox" onchange="ligaCalc()" class="w-5 h-5"><span class="font-bold text-sm text-slate-800">Fecha</span><span class="text-xs text-slate-500">(partido jugado)</span></label>
-              <div class="flex items-center gap-2 mt-2 flex-wrap"><span class="text-xs text-slate-500">Cantidad</span>
-                <button type="button" onclick="ligaCant(-1)" class="w-8 h-8 rounded-lg border border-slate-300 bg-white font-bold">−</button><span id="liga-cant" class="w-6 text-center font-extrabold">1</span><button type="button" onclick="ligaCant(1)" class="w-8 h-8 rounded-lg border border-slate-300 bg-white font-bold">+</button>
-                <span class="text-xs text-slate-500 ml-1">Valor c/u $</span><input id="liga-p-fecha" type="text" inputmode="numeric" oninput="ligaCalc(true)" class="w-24 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-sm font-semibold"></div>
+            <label class="flex items-center gap-3 border border-slate-200 rounded-xl p-3 bg-slate-50/60 cursor-pointer"><input id="liga-mensual" type="checkbox" onchange="ligaCalc()" class="w-5 h-5"><span class="font-bold text-sm text-slate-800">Mensual</span><span id="liga-et-mensual" class="ml-auto text-xs font-semibold text-slate-500"></span></label>
+            <div class="flex items-center gap-3 border border-slate-200 rounded-xl p-3 bg-slate-50/60">
+              <label class="flex items-center gap-3 cursor-pointer min-w-0"><input id="liga-fechas" type="checkbox" onchange="ligaCalc()" class="w-5 h-5"><span class="font-bold text-sm text-slate-800">Fecha</span><span id="liga-et-fecha" class="text-xs font-semibold text-slate-500"></span></label>
+              <div class="ml-auto flex items-center gap-1.5"><button type="button" onclick="ligaCant(-1)" class="w-8 h-8 rounded-lg border border-slate-300 bg-white font-bold">−</button><span id="liga-cant" class="w-6 text-center font-extrabold">1</span><button type="button" onclick="ligaCant(1)" class="w-8 h-8 rounded-lg border border-slate-300 bg-white font-bold">+</button></div>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -992,6 +987,14 @@ function mostrarBannerInstalar(forzar) {
           <div>
             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Diciembre ($)</label>
             <input id="cfg-precio-m4" type="number" required min="0" step="500" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold focus:ring-2 focus:ring-slate-900">
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100">
+          <div class="text-xs font-bold text-slate-800 mb-2">🏟️ Liga (lo que cobra el torneo)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">Mensual ($)</label><input id="cfg-liga-mensual" type="number" required min="0" step="500" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold focus:ring-2 focus:ring-slate-900"></div>
+            <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">Cada fecha ($)</label><input id="cfg-liga-fecha" type="number" required min="0" step="500" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold focus:ring-2 focus:ring-slate-900"></div>
           </div>
         </div>
 
@@ -1502,7 +1505,7 @@ function mostrarBannerInstalar(forzar) {
 
     let rolActual = 'admin';
     function setRol(r) { rolActual = r || 'admin'; try { localStorage.getItem('5digos_token') ? localStorage.setItem('5digos_rol', rolActual) : sessionStorage.setItem('5digos_rol', rolActual); } catch (e) {} document.body.classList.toggle('solo-lectura', rolActual === 'lectura' || rolActual === 'jugador'); document.body.classList.toggle('rol-jugador', rolActual === 'jugador'); document.documentElement.classList.toggle('rol-jugador', rolActual === 'jugador');
-      const hs = document.getElementById('hdr-sub'); if (hs) hs.innerHTML = '<b class="font-bold text-slate-200">' + (rolActual === 'lectura' || rolActual === 'jugador' ? 'Modo jugador' : 'Administrador') + '</b><span class="hidden sm:inline"> · Torneo Fútbol 7 • Complejo Club 12 · v29</span>'; }
+      const hs = document.getElementById('hdr-sub'); if (hs) hs.innerHTML = '<b class="font-bold text-slate-200">' + (rolActual === 'lectura' || rolActual === 'jugador' ? 'Modo jugador' : 'Administrador') + '</b><span class="hidden sm:inline"> · Torneo Fútbol 7 • Complejo Club 12 · v30</span>'; }
 
     // ===== Cambios sin conexión: se guardan en el teléfono y se envían apenas hay señal =====
     const COLA_KEY = '5digos_cola';
@@ -2100,6 +2103,8 @@ function mostrarBannerInstalar(forzar) {
       document.getElementById('cfg-precio-m3').value = p.mes3;
       document.getElementById('cfg-precio-m4').value = p.mes4;
       document.getElementById('cfg-mes-corte').value = p.mesCorte ?? 1;
+      const lp = Object.assign({ mensual: 70000, fecha: 80000 }, state.ligaPrecios || {});
+      document.getElementById('cfg-liga-mensual').value = lp.mensual; document.getElementById('cfg-liga-fecha').value = lp.fecha;
       document.getElementById('modal-precios').classList.remove('hidden');
     }
 
@@ -2124,12 +2129,14 @@ function mostrarBannerInstalar(forzar) {
         mesCorte: Number(document.getElementById('cfg-mes-corte').value)
       };
 
+      state.ligaPrecios = { mensual: Number(document.getElementById('cfg-liga-mensual').value) || 0, fecha: Number(document.getElementById('cfg-liga-fecha').value) || 0 };
       guardarLocal();
       cerrarModalPrecios();
+      ligaPintarPrecios();
       alert("¡Tarifas actualizadas correctamente!");
 
       if (API_URL) {
-        api({ action: "actualizarPrecios", precios: state.precios });
+        api({ action: "actualizarPrecios", precios: state.precios, ligaPrecios: state.ligaPrecios });
       }
     }
 
@@ -2338,19 +2345,18 @@ function mostrarBannerInstalar(forzar) {
       api({ action: "eliminarRemanente", id: r.id });
     }
 
-    // Valores de la liga: los carga el tesorero al empezar la temporada (⚙️ Configuración → Valores de la liga)
+    // Valores de la liga: se cargan en ⚙️ → Tarifas
     const ligaPrecios = () => Object.assign({ mensual: 70000, fecha: 80000 }, state.ligaPrecios || {});
     function ligaPintarPrecios() {
-      const a = document.getElementById('liga-p-mensual'), b = document.getElementById('liga-p-fecha'); if (!a || !b) return;
-      const p = ligaPrecios();
-      if (!a.dataset.tocado && document.activeElement !== a) a.value = p.mensual;
-      if (!b.dataset.tocado && document.activeElement !== b) b.value = p.fecha;
+      const p = ligaPrecios(), fm = v => '$' + Number(v).toLocaleString('es-AR');
+      const a = document.getElementById('liga-et-mensual'), b = document.getElementById('liga-et-fecha');
+      if (a) a.textContent = fm(p.mensual); if (b) b.textContent = fm(p.fecha) + ' c/u';
+      if (document.getElementById('liga-mensual')) ligaCalc();
     }
     const ligaCantidad = () => Math.max(1, parseInt(document.getElementById('liga-cant').textContent, 10) || 1);
     function ligaCant(d) { const el = document.getElementById('liga-cant'); el.textContent = Math.min(20, Math.max(1, ligaCantidad() + d)); ligaCalc(); }
     function ligaCalc(editoPrecio) {
-      const pm = monto('liga-p-mensual'), pf = monto('liga-p-fecha');
-      if (editoPrecio) { document.getElementById('liga-p-mensual').dataset.tocado = '1'; document.getElementById('liga-p-fecha').dataset.tocado = '1'; }
+      const pm = ligaPrecios().mensual, pf = ligaPrecios().fecha;
       const m = document.getElementById('liga-mensual').checked, f = document.getElementById('liga-fechas').checked, n = ligaCantidad();
       const det = document.getElementById('liga-detalle');
       if (!m && !f) { det.textContent = ''; return; }
@@ -2387,7 +2393,7 @@ function mostrarBannerInstalar(forzar) {
       document.getElementById('liga-concepto').value = '';
       document.getElementById('liga-costo').value = '';
       document.getElementById('liga-pagado').value = '';
-      document.getElementById('liga-mensual').checked = false; document.getElementById('liga-fechas').checked = false; document.getElementById('liga-cant').textContent = '1'; delete document.getElementById('liga-p-mensual').dataset.tocado; delete document.getElementById('liga-p-fecha').dataset.tocado; ligaPintarPrecios(); ligaCalc();
+      document.getElementById('liga-mensual').checked = false; document.getElementById('liga-fechas').checked = false; document.getElementById('liga-cant').textContent = '1'; ligaCalc();
       guardarLocal();
 
       if (API_URL) {
@@ -2689,13 +2695,12 @@ async function exportarExcel() {
       ${it('tarifas', '💲', 'Tarifas de cuotas', 'Inscripción y valor de cada mes')}
       ${it('respaldo', '💾', 'Respaldo automático', r ? txtResp(r) + (r.ultimo ? ' · último ' + r.ultimo : '') : 'Copia de la planilla en tu Drive')}
       ${it('temporadas', '📚', 'Temporadas anteriores', nT ? nT + (nT === 1 ? ' temporada guardada' : ' temporadas guardadas') : 'Todavía no hay ninguna')}
-      ${it('liga', '🏟️', 'Valores de la liga', state.ligaPrecios ? 'Mensual $' + Number(state.ligaPrecios.mensual).toLocaleString('es-AR') + ' · cada fecha $' + Number(state.ligaPrecios.fecha).toLocaleString('es-AR') : 'Mensual y valor de cada fecha')}
       ${it('pago', '💳', 'Datos para pagar', 'Alias / CBU que ven los jugadores')}
       ${it('planilla', '📋', 'Planilla de la liga', 'Genera el Excel con el plantel, delegado, subdelegado y DT')}
       ${it('nueva', '🏁', 'Nueva temporada', 'Cierra esta y arranca todo de cero')}
     </div>`);
   };
-  window.cfgIr = k => { cerrarPanel(); ({ tarifas: abrirModalPrecios, respaldo: abrirRespaldo, temporadas: abrirTemporadas, planilla: abrirPlanilla, pago: abrirDatosPago, liga: abrirValoresLiga, nueva: abrirNuevaTemporada })[k](); };
+  window.cfgIr = k => { cerrarPanel(); ({ tarifas: abrirModalPrecios, respaldo: abrirRespaldo, temporadas: abrirTemporadas, planilla: abrirPlanilla, pago: abrirDatosPago, nueva: abrirNuevaTemporada })[k](); };
 
   // ---------- Respaldo ----------
   window.abrirRespaldo = function () {
@@ -2789,7 +2794,7 @@ async function exportarExcel() {
     if (r.ok) {
       ['5digos_avisados', '5digos_cumple_oculto'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
       cerrarPanel(); await cargarDatos(true); toast('✅ Nueva temporada lista' + (saldoFavor ? ' · pasó ' + peso(saldoFavor) + ' a favor' : ''));
-      setTimeout(() => abrirValoresLiga(true), 700);   // lo primero de la temporada nueva: cargar lo que cobra la liga
+      setTimeout(() => { toast('Cargá las tarifas de la temporada nueva (cuota, mensual y fecha de la liga)'); abrirModalPrecios(); }, 700);
       return;
     }
     if (r.msg === 'unauthorized') { cerrarPanel(); cerrarSesion(true, 'Tu clave ya no es válida. Ingresá de nuevo.'); return; }
@@ -3127,26 +3132,6 @@ async function exportarExcel() {
     try { await navigator.clipboard.writeText(t); toast('📋 Lista copiada: pegala en el grupo'); } catch (x) { toast('No se pudo copiar', true); }
   };
 
-  // ---------- Valores de la liga ----------
-  window.abrirValoresLiga = function (inicioTemporada) {
-    const p = Object.assign({ mensual: 70000, fecha: 80000 }, state.ligaPrecios || {});
-    abrirPanel('🏟️ Valores de la liga', `
-      <p class="text-sm text-slate-600">${inicioTemporada === true ? '<b>Arrancó la temporada nueva:</b> cargá lo que cobra la liga este año. ' : ''}Estos valores se usan al registrar pagos en la pestaña <b>Liga</b> (se pueden ajustar en cada pago).</p>
-      <div class="grid grid-cols-2 gap-2"><div><label class="block text-xs font-bold text-slate-600">Mensual ($)</label><input id="vl-mensual" type="text" inputmode="numeric" value="${p.mensual}" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-base mt-1"></div>
-        <div><label class="block text-xs font-bold text-slate-600">Cada fecha ($)</label><input id="vl-fecha" type="text" inputmode="numeric" value="${p.fecha}" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-base mt-1"></div></div>
-      <p id="vl-msg" class="text-sm font-semibold text-rose-700 min-h-[1.25rem]"></p>
-      <button id="vl-go" onclick="guardarValoresLiga()" class="w-full bg-slate-800 text-white font-extrabold py-3.5 rounded-xl">Guardar</button>`);
-  };
-  window.guardarValoresLiga = async function () {
-    const num = id => Math.round(Number(String($id(id).value).replace(/[.\s$]/g, '').replace(',', '.')) || 0), mensual = num('vl-mensual'), fecha = num('vl-fecha'), msg = $id('vl-msg'), btn = $id('vl-go');
-    if (!(mensual > 0) || !(fecha > 0)) { msg.textContent = 'Poné los dos valores.'; return; }
-    if (cola()) { msg.textContent = 'Hay cambios sin enviar. Sincronizá (🔄) y probá de nuevo.'; return; }
-    btn.disabled = true; btn.textContent = 'Guardando…';
-    const r = await enviar({ action: 'guardarPreciosLiga', mensual, fecha });
-    if (r.ok) { state.ligaPrecios = { mensual, fecha }; cerrarPanel(); await cargarDatos(true); ['liga-p-mensual', 'liga-p-fecha'].forEach(i => { const el = $id(i); if (el) delete el.dataset.tocado; }); ligaPintarPrecios(); toast('✅ Valores de la liga guardados'); return; }
-    if (r.msg === 'unauthorized') { cerrarPanel(); cerrarSesion(true, 'Tu clave ya no es válida. Ingresá de nuevo.'); return; }
-    msg.textContent = r.red ? 'Sin conexión. Probá de nuevo.' : 'El servidor respondió: ' + r.msg; btn.disabled = false; btn.textContent = 'Guardar';
-  };
 })();
 </script>
 <script>
